@@ -24,13 +24,16 @@ final class AppStore {
 
     @ObservationIgnored private let file: DataFile?
     @ObservationIgnored private let scheduler: NotificationScheduler?
+    @ObservationIgnored private let health: WaterHealthWriting?
 
-    /// Pass nil for `file`/`scheduler` to run purely in memory (previews, screenshots).
+    /// Pass nil for `file`/`scheduler`/`health` to run purely in memory (previews, screenshots).
     init(file: DataFile? = DataFile(url: DataFile.defaultURL),
          scheduler: NotificationScheduler? = .shared,
+         health: WaterHealthWriting? = WaterHealth.shared,
          initialData: AppData? = nil) {
         self.file = file
         self.scheduler = scheduler
+        self.health = health
         if let initialData {
             data = initialData
         } else if let saved = file?.load() {
@@ -120,6 +123,34 @@ final class AppStore {
     func setMotivationalStyle(_ style: MotivationalStyle) { update { $0.profile.motivationalStyle = style } }
     func setNotificationSound(_ sound: NotificationSound) { update { $0.profile.notificationSound = sound } }
 
+    // MARK: - Water amounts
+
+    var isHealthAvailable: Bool { health?.isAvailable ?? false }
+
+    /// Switching units moves the glass size and goal to the nearest tidy value in the new unit.
+    func setVolumeUnit(_ unit: VolumeUnit) {
+        update { data in
+            data.profile.volumeUnit = unit
+            data.profile.glassSizeML = unit.nearest(data.profile.glassSizeML, in: unit.glassChoicesML)
+            data.profile.dailyGoalML = unit.nearest(data.profile.dailyGoalML, in: unit.goalChoicesML)
+        }
+    }
+
+    func setGlassSize(_ ml: Int) { update { $0.profile.glassSizeML = max(ml, 1) } }
+    func setDailyGoal(_ ml: Int) { update { $0.profile.dailyGoalML = max(ml, 1) } }
+
+    /// Turning it on asks for Health permission first. Returns false if permission wasn't given.
+    @discardableResult
+    func setSaveToHealth(_ on: Bool) async -> Bool {
+        guard on else {
+            update { $0.profile.saveToHealth = false }
+            return true
+        }
+        let granted = await health?.requestAccess() ?? false
+        update { $0.profile.saveToHealth = granted }
+        return granted
+    }
+
     func setVacation(days: Int?) {
         update { data in
             data.profile.vacationModeEnd = days.map { Date().addingTimeInterval(TimeInterval($0) * 86_400) }
@@ -145,22 +176,33 @@ final class AppStore {
         return max(0, AppData.maxSnoozesPerFiring - reminder.snoozesUsed(forFiring: checkIn.firing))
     }
 
-    func confirm(_ checkIn: CheckIn, now: Date = Date()) {
-        guard let reminder = reminder(id: checkIn.reminderID) else { return }
+    /// Logs the check-in. Water reminders record `amountML`, or the glass size when nil;
+    /// habit reminders record no amount. A firing that's already confirmed is ignored, so a
+    /// stale notification button can't log it twice.
+    func confirm(_ checkIn: CheckIn, amountML: Int? = nil, now: Date = Date()) {
+        guard let reminder = reminder(id: checkIn.reminderID),
+              !data.logs.contains(where: { $0.reminderID == reminder.id && $0.scheduledFor == checkIn.firing })
+        else { return }
+        let amount = data.isWater(reminder) ? (amountML ?? data.profile.glassSizeML) : nil
+        let log = CompletionLog(
+            reminderID: reminder.id,
+            reminderText: reminder.text,
+            scheduledFor: checkIn.firing,
+            completedAt: now,
+            snoozeCount: reminder.snoozesUsed(forFiring: checkIn.firing),
+            amountML: amount
+        )
         update { data in
-            data.logs.append(CompletionLog(
-                reminderID: reminder.id,
-                reminderText: reminder.text,
-                scheduledFor: checkIn.firing,
-                completedAt: now,
-                snoozeCount: reminder.snoozesUsed(forFiring: checkIn.firing)
-            ))
+            data.logs.append(log)
             if let i = data.reminders.firstIndex(where: { $0.id == reminder.id }) {
                 data.reminders[i].snoozeCount = 0
                 data.reminders[i].snoozedFiring = nil
             }
         }
         Task { await scheduler?.clear(reminderID: reminder.id) }
+        if let amount, data.profile.saveToHealth, let health {
+            Task { await health.saveWater(ml: amount, at: now, syncID: log.id) }
+        }
     }
 
     /// Returns false when this firing has no snoozes left.
@@ -191,6 +233,7 @@ final class AppStore {
     func syncNotifications() async {
         guard let scheduler else { return }
         notificationStatus = await scheduler.authorizationStatus()
+        scheduler.registerCategories(for: data.profile)
         await scheduler.reschedule(data)
         scheduleBackgroundRefresh()
     }

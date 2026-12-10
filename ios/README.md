@@ -60,12 +60,30 @@ screen pinning has no iPhone equivalent. So on iOS:
 2. Tapping it (or the reminder arriving while the app is open) opens the **full-screen
    check-in**. It has no close button and can't be swiped away: the only ways out are
    **Confirm** or one of **two 10-minute snoozes** per reminder firing.
-3. The notification also has a **Snooze 10 min** button. After two snoozes the re-fired
-   alert has no snooze button left.
+3. The notification also has buttons: **Drank 8 oz ✓** (water; shows the glass size) or
+   **Done ✓** (habits), and **Snooze 10 min**. After two snoozes the re-fired alert has no
+   snooze button left. iPhone notifications are mirrored to a paired **Apple Watch**, buttons
+   included, so these are how people check in from their wrist (since 1.1). There's no
+   separate watchOS app.
 4. **Escalation:** a check-in that's neither confirmed nor snoozed re-alerts every 10 minutes,
    up to three more times ("Still waiting: …"). Snoozing starts the count again from the
    snooze; confirming stops it. Because iOS can't run code when a notification is ignored,
    the re-alerts are scheduled up front and removed on confirm or snooze.
+
+## Water amounts and Apple Health (1.1)
+
+- Water check-ins ask **how much** (quick buttons: 4/8/12/16 oz or 150/250/330/500 ml, plus the
+  glass size). Confirming from a notification or the watch records the glass size.
+- Home shows **today's total against a daily goal**; Settings → Water sets units, glass size
+  and goal. Units default from the phone's region (US: oz, elsewhere: ml). Amounts are stored
+  in milliliters (`CompletionLog.amountML`); habit check-ins store none, and so do check-ins
+  logged by 1.0.
+- **Save to Apple Health** (off by default) writes each water amount to Health as Water.
+  Write-only, with a sync identifier per check-in so an entry is never duplicated.
+  `Health/WaterHealth.swift`; needs the HealthKit capability (in `project.yml`).
+- Upgrading from 1.0: `UserProfile` decodes every field with a fallback, because a failed
+  decode would make the app reseed and overwrite the user's data. Keep new fields that way;
+  `WaterAmountTests.testDataSavedByVersion1_0StillLoads` guards it.
 
 ### The Pray Focus–style upgrade (phase 2)
 
@@ -94,7 +112,8 @@ stopping.
 |---|---|
 | `Core/` | Plain Swift models and logic: data model, schedule math, streak/stats, seed data, JSON file storage |
 | `Store/AppStore.swift` | App state. Every change saves to disk and re-syncs notifications |
-| `Notifications/` | Scheduling Time Sensitive notifications, snoozes and the 64-notification window |
+| `Notifications/` | Scheduling Time Sensitive notifications, snoozes, the Drank/Done/Snooze buttons and the 64-notification window |
+| `Health/` | Optional write-only Apple Health water logging |
 | `UI/` | SwiftUI screens: onboarding, home, progress, settings, check-in overlay, framework builder |
 | `App/` | App entry point, notification tap/snooze handling, screenshot mode for CI |
 | `Resources/` | App icon, the four chime sounds, privacy manifest |

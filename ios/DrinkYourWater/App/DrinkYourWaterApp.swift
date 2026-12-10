@@ -35,7 +35,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     ) -> Bool {
         if screenshot == nil {
             UNUserNotificationCenter.current().delegate = self
-            NotificationScheduler.shared.registerCategories()
+            NotificationScheduler.shared.registerCategories(for: store.data.profile)
         }
         _ = store
         return true
@@ -76,8 +76,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             return
         }
         Task { @MainActor in
+            let checkIn = CheckIn(reminderID: id, firing: firing)
             if action == NotificationScheduler.snoozeAction {
-                await self.store.snooze(CheckIn(reminderID: id, firing: firing))
+                await self.store.snooze(checkIn)
+            } else if action == NotificationScheduler.confirmAction {
+                // From the banner or the Apple Watch: logs the glass size for water reminders.
+                self.store.confirm(checkIn)
+                if self.store.activeCheckIn?.reminderID == id { self.store.activeCheckIn = nil }
             } else if action == UNNotificationDefaultActionIdentifier {
                 self.store.beginCheckIn(reminderID: id, firing: firing)
             }

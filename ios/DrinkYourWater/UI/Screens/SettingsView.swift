@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(AppStore.self) private var store
     @State private var showSounds = false
     @State private var confirmWipe = false
+    @State private var healthDenied = false
 
     var body: some View {
         let profile = store.profile
@@ -65,6 +66,52 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker("Units", selection: Binding(
+                        get: { profile.volumeUnit },
+                        set: { store.setVolumeUnit($0) }
+                    )) {
+                        ForEach(VolumeUnit.allCases) { Text($0.title).tag($0) }
+                    }
+
+                    Picker("Glass Size", selection: Binding(
+                        get: { profile.glassSizeML },
+                        set: { store.setGlassSize($0) }
+                    )) {
+                        ForEach(choices(profile.volumeUnit.glassChoicesML, including: profile.glassSizeML), id: \.self) {
+                            Text(profile.volumeUnit.format($0)).tag($0)
+                        }
+                    }
+
+                    Picker("Daily Goal", selection: Binding(
+                        get: { profile.dailyGoalML },
+                        set: { store.setDailyGoal($0) }
+                    )) {
+                        ForEach(choices(profile.volumeUnit.goalChoicesML, including: profile.dailyGoalML), id: \.self) {
+                            Text(profile.volumeUnit.format($0)).tag($0)
+                        }
+                    }
+
+                    if store.isHealthAvailable {
+                        Toggle(isOn: Binding(
+                            get: { profile.saveToHealth },
+                            set: { on in
+                                Task {
+                                    let ok = await store.setSaveToHealth(on)
+                                    if on && !ok { healthDenied = true }
+                                }
+                            }
+                        )) {
+                            Label("Save to Apple Health", systemImage: "heart.fill")
+                        }
+                        .tint(Palette.freshBlue)
+                    }
+                } header: {
+                    Text("Water")
+                } footer: {
+                    Text("Each water check-in records your glass size, or the amount you pick on the check-in screen. With Apple Health on, each amount is also saved to the Health app on this iPhone.")
+                }
+
+                Section {
                     Toggle(isOn: Binding(
                         get: { onVacation },
                         set: { store.setVacation(days: $0 ? 3 : nil) }
@@ -87,7 +134,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Reminders")
                 } footer: {
-                    Text("Reminders are delivered as Time Sensitive notifications so they can break through Focus modes. Tapping one opens the full-screen check-in.")
+                    Text("Reminders are delivered as Time Sensitive notifications so they can break through Focus modes. Tap one for the full-screen check-in, or use its Drank or Done button to confirm right from the notification, including on Apple Watch.")
                 }
 
                 Section {
@@ -95,7 +142,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Your Data")
                 } footer: {
-                    Text("Everything is stored only on this iPhone. Nothing is sent to a server. Deleting erases your habits, history and streaks and restarts onboarding.")
+                    Text("Everything is stored only on this iPhone. Nothing is sent to a server. Deleting erases your habits, history and streaks and restarts onboarding. Water already saved to Apple Health stays there; remove it in the Health app.")
                 }
 
                 Section {
@@ -108,6 +155,11 @@ struct SettingsView: View {
             .sheet(isPresented: $showSounds) {
                 SoundPickerSheet(selected: profile.notificationSound) { store.setNotificationSound($0) }
             }
+            .alert("Apple Health is off", isPresented: $healthDenied) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("To save water to Health, open the Health app, tap your profile, then Apps › Drink Your Water, and turn on Water.")
+            }
             .confirmationDialog(
                 "Delete all data?",
                 isPresented: $confirmWipe,
@@ -118,6 +170,11 @@ struct SettingsView: View {
                 Text("This permanently erases all custom habit frameworks, check-in history and streaks.")
             }
         }
+    }
+
+    /// The picker's list, plus the current value if it isn't one of the standard choices.
+    private func choices(_ list: [Int], including current: Int) -> [Int] {
+        list.contains(current) ? list : (list + [current]).sorted()
     }
 
     private var notificationStatusText: String {
