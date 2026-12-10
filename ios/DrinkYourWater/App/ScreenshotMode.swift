@@ -41,7 +41,7 @@ struct ScreenshotMode {
             data.profile.onboardingComplete = true
             data.logs = Self.sampleLogs(for: data.reminders)
         }
-        let store = AppStore(file: nil, scheduler: nil, initialData: data)
+        let store = AppStore(file: nil, scheduler: nil, health: nil, initialData: data)
         if screen == "checkin", let first = store.reminders.first {
             store.beginCheckIn(reminderID: first.id)
         }
@@ -63,7 +63,8 @@ struct ScreenshotMode {
                 ) else { continue }
                 logs.append(CompletionLog(
                     reminderID: reminder.id, reminderText: reminder.text,
-                    scheduledFor: at, completedAt: at, snoozeCount: index % 3 == 0 ? 1 : 0
+                    scheduledFor: at, completedAt: at, snoozeCount: index % 3 == 0 ? 1 : 0,
+                    amountML: VolumeUnit.localeDefault.defaultGlassML
                 ))
             }
         }

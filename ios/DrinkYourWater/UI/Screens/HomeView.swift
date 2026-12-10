@@ -13,6 +13,7 @@ struct HomeView: View {
         let planned = ReminderSchedule.plannedCount(reminders: store.data.reminders, onDayOf: now, calendar: calendar)
         let done = HabitStats.completions(onDayOf: now, logs: store.data.logs, calendar: calendar)
         let streak = HabitStats.currentStreak(logs: store.data.logs, now: now, calendar: calendar)
+        let waterML = HabitStats.waterML(onDayOf: now, logs: store.data.logs, calendar: calendar)
 
         NavigationStack {
             ScrollView {
@@ -20,6 +21,8 @@ struct HomeView: View {
                     ProgressRing(completed: done, total: planned, streak: streak)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
+
+                    WaterTotalBar(totalML: waterML, goalML: store.profile.dailyGoalML, unit: store.profile.volumeUnit)
 
                     statusBanners
 

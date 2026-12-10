@@ -18,6 +18,12 @@ enum HabitStats {
         logs.filter { calendar.isDate($0.completedAt, inSameDayAs: day) }.count
     }
 
+    /// Milliliters of water confirmed on the day of `day`.
+    static func waterML(onDayOf day: Date, logs: [CompletionLog], calendar: Calendar) -> Int {
+        logs.filter { calendar.isDate($0.completedAt, inSameDayAs: day) }
+            .reduce(0) { $0 + ($1.amountML ?? 0) }
+    }
+
     /// Consecutive days with a check-in, ending today. If nothing is logged yet today the
     /// streak is still alive and counts back from yesterday.
     static func currentStreak(logs: [CompletionLog], now: Date, calendar: Calendar) -> Int {

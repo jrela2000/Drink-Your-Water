@@ -56,9 +56,16 @@ struct HabitProgressView: View {
                                         .foregroundStyle(Palette.onSurfaceVariant)
                                 }
                                 Spacer()
-                                Text(log.snoozeCount > 0 ? "Confirmed ✓ (\(log.snoozeCount) snooze)" : "Confirmed ✓")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(Palette.confirmGreen)
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text(log.snoozeCount > 0 ? "Confirmed ✓ (\(log.snoozeCount) snooze)" : "Confirmed ✓")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(Palette.confirmGreen)
+                                    if let ml = log.amountML {
+                                        Text(store.profile.volumeUnit.format(ml))
+                                            .font(.caption)
+                                            .foregroundStyle(Palette.onSurfaceVariant)
+                                    }
+                                }
                             }
                             .card(Palette.surface)
                         }
