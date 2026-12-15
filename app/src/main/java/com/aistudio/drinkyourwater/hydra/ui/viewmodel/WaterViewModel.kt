@@ -21,6 +21,11 @@ import com.aistudio.drinkyourwater.hydra.data.repository.WaterRepository
 import com.aistudio.drinkyourwater.hydra.reminders.NotificationHelper
 import com.aistudio.drinkyourwater.hydra.reminders.ReminderScheduler
 import com.aistudio.drinkyourwater.hydra.settings.StrictModePreference
+import com.aistudio.drinkyourwater.hydra.health.WaterHealthConnect
+import com.aistudio.drinkyourwater.hydra.water.CheckIns
+import com.aistudio.drinkyourwater.hydra.water.VolumeUnit
+import com.aistudio.drinkyourwater.hydra.water.glassMl
+import com.aistudio.drinkyourwater.hydra.water.goalMl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -130,12 +135,57 @@ class WaterViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Logs the check-in and stops any pending snooze or re-alert for it. */
-    fun logCompletion(reminderId: Long, reminderText: String, snoozeCount: Int) {
+    /**
+     * Logs the check-in and stops any pending snooze or re-alert for it. Water reminders record
+     * [amountMl] (or the glass size when null) and save it to Health Connect if that's on.
+     */
+    fun logCompletion(reminderId: Long, amountMl: Int? = null) {
         viewModelScope.launch {
-            repository.logCompletionAndUnlock(reminderId, reminderText, snoozeCount)
-            ReminderScheduler.clearPendingCheckIn(getApplication(), reminderId)
-            NotificationHelper.dismissReminderNotification(getApplication(), reminderId)
+            CheckIns.confirm(getApplication(), repository, reminderId, amountMl)
+        }
+    }
+
+    /** Whether a reminder asks how much water was drunk (custom habits don't). */
+    fun isWaterReminder(reminder: Reminder): Boolean {
+        val frameworkId = reminder.frameworkId ?: return true
+        return uiState.value.frameworks.firstOrNull { it.id == frameworkId }?.isWater ?: true
+    }
+
+    // Water settings
+
+    /** Switching units moves the glass size and goal to the nearest tidy value in the new unit. */
+    fun setVolumeUnit(unit: VolumeUnit) {
+        viewModelScope.launch {
+            val current = repository.getProfileOnce()
+            repository.updateProfile(
+                current.copy(
+                    volumeUnit = unit.id,
+                    glassSizeMl = unit.nearest(current.glassMl, unit.glassChoicesMl),
+                    dailyGoalMl = unit.nearest(current.goalMl, unit.goalChoicesMl)
+                )
+            )
+        }
+    }
+
+    fun setGlassSize(ml: Int) {
+        viewModelScope.launch { repository.updateProfile(repository.getProfileOnce().copy(glassSizeMl = ml.coerceAtLeast(1))) }
+    }
+
+    fun setDailyGoal(ml: Int) {
+        viewModelScope.launch { repository.updateProfile(repository.getProfileOnce().copy(dailyGoalMl = ml.coerceAtLeast(1))) }
+    }
+
+    val isHealthConnectAvailable: Boolean get() = WaterHealthConnect.isAvailable(getApplication())
+
+    /**
+     * Turns Health Connect saving on only when the write permission is granted (the screen
+     * asks for it first). Returns whether it ended up on.
+     */
+    fun setSaveToHealth(on: Boolean, onResult: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val enabled = on && WaterHealthConnect.hasPermission(getApplication())
+            repository.updateProfile(repository.getProfileOnce().copy(saveToHealth = enabled))
+            onResult(enabled)
         }
     }
 

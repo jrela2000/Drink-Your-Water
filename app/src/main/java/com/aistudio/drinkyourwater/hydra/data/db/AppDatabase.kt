@@ -18,7 +18,7 @@ import com.aistudio.drinkyourwater.hydra.data.model.UserProfile
         CompletionLog::class,
         UserProfile::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -46,6 +46,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** App 1.1: water amounts per check-in, water settings and Health Connect. Additive only. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE completion_logs ADD COLUMN amountMl INTEGER")
+                db.execSQL("ALTER TABLE user_profiles ADD COLUMN volumeUnit TEXT")
+                db.execSQL("ALTER TABLE user_profiles ADD COLUMN glassSizeMl INTEGER")
+                db.execSQL("ALTER TABLE user_profiles ADD COLUMN dailyGoalMl INTEGER")
+                db.execSQL("ALTER TABLE user_profiles ADD COLUMN saveToHealth INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -61,7 +72,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // missing migration gets written, instead of silently wiping every user's
                     // reminders/streaks/history in production. Downgrades (installing an older
                     // debug build over a newer one) are dev-only and safe to reset.
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                     .build()
                 INSTANCE = instance

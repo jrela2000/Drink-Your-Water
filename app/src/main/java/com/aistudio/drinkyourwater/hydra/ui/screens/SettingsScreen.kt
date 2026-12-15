@@ -1,5 +1,7 @@
 package com.aistudio.drinkyourwater.hydra.ui.screens
 
+import com.aistudio.drinkyourwater.hydra.ui.components.WaterSettingsSection
+import com.aistudio.drinkyourwater.hydra.water.VolumeUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +70,12 @@ fun SettingsScreen(
     billing: BillingState = BillingState(),
     onOpenPaywall: () -> Unit = {},
     /** Custom habits counting toward the plan (grandfathered ones don't). */
-    customHabitsUsed: Int = 0
+    customHabitsUsed: Int = 0,
+    healthConnectAvailable: Boolean = false,
+    onUpdateVolumeUnit: (VolumeUnit) -> Unit = {},
+    onUpdateGlassSize: (Int) -> Unit = {},
+    onUpdateDailyGoal: (Int) -> Unit = {},
+    onUpdateSaveToHealth: (Boolean, (Boolean) -> Unit) -> Unit = { _, _ -> }
 ) {
     var showSoundSheet by remember { mutableStateOf(false) }
     var showStrictModeDialog by remember { mutableStateOf(false) }
@@ -222,6 +229,17 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                WaterSettingsSection(
+                    profile = userProfile,
+                    healthConnectAvailable = healthConnectAvailable,
+                    onUnit = onUpdateVolumeUnit,
+                    onGlassSize = onUpdateGlassSize,
+                    onDailyGoal = onUpdateDailyGoal,
+                    onSaveToHealth = onUpdateSaveToHealth
+                )
             }
 
             // Lock Screen Overlay Preferences

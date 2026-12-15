@@ -195,17 +195,24 @@ class WaterRepository(private val db: AppDatabase) {
         return frameworkId
     }
 
-    suspend fun logCompletionAndUnlock(reminderId: Long, reminderText: String, snoozeCount: Int) {
+    /** Returns the new log's id. */
+    suspend fun logCompletionAndUnlock(
+        reminderId: Long,
+        reminderText: String,
+        snoozeCount: Int,
+        amountMl: Int? = null
+    ): Long {
         val log = CompletionLog(
             reminderId = reminderId,
             reminderText = reminderText,
             wasScheduledAt = System.currentTimeMillis(),
             completedAt = System.currentTimeMillis(),
-            snoozeCount = snoozeCount
+            snoozeCount = snoozeCount,
+            amountMl = amountMl
         )
         // Streaks and totals are computed from the completion log (see HabitStats), so
         // there's no counter to bump here.
-        db.completionLogDao().insertLog(log)
+        val logId = db.completionLogDao().insertLog(log)
 
         // Confirming resets the snooze count, so the next time this reminder fires it
         // again has its full 2-snooze allowance rather than staying maxed out forever.
@@ -213,6 +220,18 @@ class WaterRepository(private val db: AppDatabase) {
         if (reminder != null) {
             db.reminderDao().updateReminder(reminder.copy(snoozeCount = 0))
         }
+        return logId
+    }
+
+    suspend fun getProfileOnce(): UserProfile = db.userProfileDao().getUserProfileDirect() ?: UserProfile()
+
+    /**
+     * Water reminders ask how much was drunk; custom habits (vitamins, prayer...) don't.
+     * Reminders added by hand on Home have no framework and are water reminders.
+     */
+    suspend fun isWater(reminder: Reminder): Boolean {
+        val frameworkId = reminder.frameworkId ?: return true
+        return db.frameworkDao().getFrameworkById(frameworkId)?.isWater ?: true
     }
 
     suspend fun updateProfile(profile: UserProfile) {
