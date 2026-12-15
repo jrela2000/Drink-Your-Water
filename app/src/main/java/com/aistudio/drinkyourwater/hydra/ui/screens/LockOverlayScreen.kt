@@ -14,6 +14,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,9 @@ import com.aistudio.drinkyourwater.hydra.ui.theme.ConfirmGreen
 import com.aistudio.drinkyourwater.hydra.ui.theme.IceTeal
 import com.aistudio.drinkyourwater.hydra.ui.theme.MidnightWater
 import com.aistudio.drinkyourwater.hydra.ui.theme.SnoozeGray
+import com.aistudio.drinkyourwater.hydra.water.VolumeUnit
+import com.aistudio.drinkyourwater.hydra.water.glassMl
+import com.aistudio.drinkyourwater.hydra.water.unit
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -83,12 +87,17 @@ private fun Context.findActivity(): Activity? {
 fun LockOverlayScreen(
     reminder: Reminder?,
     userProfile: UserProfile,
-    onConfirmHydration: (Long, String, Int) -> Unit,
+    /** Called with the reminder id and the water amount in ml (null for habit check-ins). */
+    onConfirmHydration: (Long, Int?) -> Unit,
     onSnooze: (Long) -> Unit,
-    pinScreen: Boolean = false
+    pinScreen: Boolean = false,
+    /** Water check-ins ask how much was drunk; habit check-ins don't. */
+    isWater: Boolean = true
 ) {
     var snoozeCount by remember { mutableIntStateOf(reminder?.snoozeCount ?: 0) }
     var isConfirmed by remember { mutableStateOf(false) }
+    val unit = userProfile.unit
+    var amountMl by remember(userProfile.glassMl) { mutableIntStateOf(userProfile.glassMl) }
 
     // Strict mode only (Settings): pin the app so Home/Recents can't be used to skip the
     // check-in. Android asks the user to confirm pinning every time, and if "Screen pinning"
@@ -281,7 +290,7 @@ fun LockOverlayScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Hydration Confirmed! Unlocking...",
+                        text = if (isWater) "Hydration Confirmed! Unlocking..." else "Check-in Confirmed! Unlocking...",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -295,10 +304,19 @@ fun LockOverlayScreen(
                         .padding(bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (isWater) {
+                        AmountPicker(
+                            unit = unit,
+                            choices = (unit.quickAmountsMl + userProfile.glassMl).distinct().sorted(),
+                            selected = amountMl,
+                            onSelect = { amountMl = it }
+                        )
+                    }
+
                     Button(
                         onClick = {
                             isConfirmed = true
-                            onConfirmHydration(reminder?.id ?: 1L, reminderTitle, snoozeCount)
+                            onConfirmHydration(reminder?.id ?: 1L, if (isWater) amountMl else null)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -316,7 +334,7 @@ fun LockOverlayScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Confirm & Unlock Screen ✓",
+                                text = if (isWater) "I Drank ${unit.format(amountMl)} — Confirm ✓" else "Confirm & Unlock Screen ✓",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -361,6 +379,41 @@ fun LockOverlayScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Quick water amounts, plus the user's glass size if it isn't one of them. */
+@Composable
+private fun AmountPicker(unit: VolumeUnit, choices: List<Int>, selected: Int, onSelect: (Int) -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "How much did you drink?",
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = Color.White.copy(alpha = 0.85f)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            choices.forEach { ml ->
+                val isOn = ml == selected
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (isOn) Color.White else Color.White.copy(alpha = 0.15f))
+                        .clickable { onSelect(ml) }
+                        .testTag("amount_$ml")
+                ) {
+                    Text(
+                        text = unit.format(ml),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (isOn) Color.Black.copy(alpha = 0.8f) else Color.White
+                    )
                 }
             }
         }

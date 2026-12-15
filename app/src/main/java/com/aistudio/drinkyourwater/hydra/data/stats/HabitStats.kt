@@ -58,6 +58,12 @@ object HabitStats {
         add(Calendar.DAY_OF_YEAR, days)
     }.timeInMillis
 
+    /** Milliliters of water confirmed on the day starting at [dayStart]. */
+    fun waterMlOn(dayStart: Long, logs: List<CompletionLog>): Int {
+        val next = addDays(dayStart, 1)
+        return logs.filter { it.completedAt in dayStart until next }.sumOf { it.amountMl ?: 0 }
+    }
+
     fun completionsOn(dayStart: Long, logs: List<CompletionLog>): Int {
         val next = addDays(dayStart, 1)
         return logs.count { it.completedAt in dayStart until next }

@@ -86,12 +86,18 @@ object NotificationHelper {
      * Posts (or replaces) the reminder's notification. [escalationLevel] > 0 marks a re-alert
      * for a check-in that is still waiting; it uses the same notification id, so it replaces
      * the earlier one and sounds again.
+     *
+     * [confirmLabel] adds a confirm button ("Drank 8 oz ✓" / "Done ✓"); null leaves it off
+     * (Strict Mode, where the full check-in screen is the only way to confirm). [firingAt] is
+     * when this check-in started, so a stale button can't confirm a later firing.
      */
     fun showReminderNotification(
         context: Context,
         reminder: Reminder,
         profile: UserProfile?,
-        escalationLevel: Int = 0
+        escalationLevel: Int = 0,
+        confirmLabel: String? = null,
+        firingAt: Long = System.currentTimeMillis()
     ) {
         val channelId = ensureChannel(context, profile?.notificationSound)
 
@@ -116,7 +122,7 @@ object NotificationHelper {
         val body = when {
             escalationLevel > 0 ->
                 "Still waiting on this check-in (reminder ${escalationLevel + 1} of " +
-                    "${ReminderScheduler.MAX_ESCALATIONS + 1}). Tap to confirm or snooze."
+                    "${ReminderScheduler.MAX_ESCALATIONS + 1}). Confirm or snooze."
             profile?.motivationalStyle == "affirmations" -> "You show up for yourself. Every single time."
             profile?.motivationalStyle == "scripture" ->
                 "\"Let anyone who is thirsty come to me and drink.\" - John 7:37"
@@ -124,7 +130,7 @@ object NotificationHelper {
         }
         val title = if (escalationLevel > 0) "Still waiting: ${reminder.text}" else reminder.text
 
-        val notification = NotificationCompat.Builder(context, channelId)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
             .setContentText(body)
@@ -134,9 +140,27 @@ object NotificationHelper {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
-            .build()
+        if (confirmLabel != null) {
+            builder.addAction(0, confirmLabel, actionIntent(context, NotificationActionReceiver.ACTION_CONFIRM, reminder.id, firingAt))
+        }
+        if (reminder.snoozeCount < NotificationActionReceiver.MAX_SNOOZES) {
+            builder.addAction(0, "Snooze 10 min", actionIntent(context, NotificationActionReceiver.ACTION_SNOOZE, reminder.id, firingAt))
+        }
 
-        NotificationManagerCompat.from(context).notify(reminder.id.toInt(), notification)
+        NotificationManagerCompat.from(context).notify(reminder.id.toInt(), builder.build())
+    }
+
+    private fun actionIntent(context: Context, action: String, reminderId: Long, firingAt: Long): PendingIntent {
+        val intent = Intent(context, NotificationActionReceiver::class.java).apply {
+            this.action = action
+            putExtra(EXTRA_REMINDER_ID, reminderId)
+            putExtra(ReminderScheduler.EXTRA_FIRING_AT, firingAt)
+        }
+        // Distinct request codes per reminder and action, so extras aren't shared between them.
+        val requestCode = reminderId.toInt() * 4 + if (action == NotificationActionReceiver.ACTION_CONFIRM) 1 else 2
+        return PendingIntent.getBroadcast(
+            context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     /** Removes the reminder's notification once its check-in is handled. */

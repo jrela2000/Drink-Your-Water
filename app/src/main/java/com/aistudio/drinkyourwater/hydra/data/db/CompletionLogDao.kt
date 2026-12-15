@@ -12,6 +12,9 @@ interface CompletionLogDao {
     @Query("SELECT * FROM completion_logs ORDER BY completedAt DESC")
     fun getAllLogs(): Flow<List<CompletionLog>>
 
+    @Query("SELECT * FROM completion_logs ORDER BY completedAt DESC")
+    suspend fun getAllLogsOnce(): List<CompletionLog>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLog(log: CompletionLog): Long
 

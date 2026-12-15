@@ -48,6 +48,9 @@ import com.aistudio.drinkyourwater.hydra.data.model.Reminder
 import com.aistudio.drinkyourwater.hydra.data.model.UserProfile
 import com.aistudio.drinkyourwater.hydra.ui.components.ProgressRing
 import com.aistudio.drinkyourwater.hydra.ui.components.ReminderCard
+import com.aistudio.drinkyourwater.hydra.ui.components.WaterTotalBar
+import com.aistudio.drinkyourwater.hydra.water.goalMl
+import com.aistudio.drinkyourwater.hydra.water.unit
 import com.aistudio.drinkyourwater.hydra.ui.theme.FreshBlue
 import com.aistudio.drinkyourwater.hydra.ui.theme.IceTeal
 
@@ -68,6 +71,9 @@ fun HomeScreen(
     val activeReminders = reminders.filter { it.isActive }
     val stats = remember(completionLogs, reminders) {
         HabitStats.snapshot(completionLogs, reminders, System.currentTimeMillis())
+    }
+    val waterMlToday = remember(completionLogs) {
+        HabitStats.waterMlOn(HabitStats.startOfDay(System.currentTimeMillis()), completionLogs)
     }
 
     val activeFrameworks = frameworks.filter { it.status == "active" }
@@ -158,6 +164,10 @@ fun HomeScreen(
                         size = 200.dp
                     )
                 }
+            }
+
+            item {
+                WaterTotalBar(totalMl = waterMlToday, goalMl = userProfile.goalMl, unit = userProfile.unit)
             }
 
             // More reminder types: a "coming soon" teaser until billing is configured, then the

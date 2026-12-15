@@ -1,5 +1,6 @@
 package com.aistudio.drinkyourwater.hydra.ui.screens
 
+import com.aistudio.drinkyourwater.hydra.water.VolumeUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +53,8 @@ import java.util.Locale
 @Composable
 fun ProgressScreen(
     reminders: List<Reminder>,
-    completionLogs: List<CompletionLog>
+    completionLogs: List<CompletionLog>,
+    unit: VolumeUnit = VolumeUnit.localeDefault()
 ) {
     val stats = remember(completionLogs, reminders) {
         HabitStats.snapshot(completionLogs, reminders, System.currentTimeMillis())
@@ -252,7 +254,7 @@ fun ProgressScreen(
                 }
             } else {
                 items(completionLogs, key = { it.id }) { log ->
-                    CompletionLogItem(log)
+                    CompletionLogItem(log, unit)
                 }
             }
 
@@ -325,7 +327,7 @@ private fun MilestoneRow(title: String, currentStreak: Int, target: Int) {
 }
 
 @Composable
-private fun CompletionLogItem(log: CompletionLog) {
+private fun CompletionLogItem(log: CompletionLog, unit: VolumeUnit) {
     val dateFormat = SimpleDateFormat("MMM dd, hh:mm a", Locale.getDefault())
     val dateStr = dateFormat.format(Date(log.completedAt))
 
@@ -374,7 +376,7 @@ private fun CompletionLogItem(log: CompletionLog) {
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = "Confirmed ✓",
+                    text = log.amountMl?.let { "Confirmed ✓ · ${unit.format(it)}" } ?: "Confirmed ✓",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp
