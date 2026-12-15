@@ -128,7 +128,7 @@ class StoreScreenshotTest {
     private fun checkIn() = LockOverlayScreen(
         reminder = reminders[2],
         userProfile = profile,
-        onConfirmHydration = { _, _, _ -> },
+        onConfirmHydration = { _, _ -> },
         onSnooze = {}
     )
 

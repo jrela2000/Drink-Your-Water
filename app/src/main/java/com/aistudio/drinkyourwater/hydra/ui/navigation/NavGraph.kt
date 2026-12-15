@@ -1,5 +1,6 @@
 package com.aistudio.drinkyourwater.hydra.ui.navigation
 
+import com.aistudio.drinkyourwater.hydra.water.unit
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -124,7 +125,8 @@ fun MainAppNavGraph(
             composable("progress") {
                 ProgressScreen(
                     reminders = uiState.reminders,
-                    completionLogs = uiState.completionLogs
+                    completionLogs = uiState.completionLogs,
+                    unit = uiState.userProfile.unit
                 )
             }
 
@@ -145,7 +147,12 @@ fun MainAppNavGraph(
                     strictMode = strictMode,
                     onUpdateStrictMode = { viewModel.setStrictMode(it) },
                     billing = billing,
-                    onOpenPaywall = { navController.navigate("paywall") }
+                    onOpenPaywall = { navController.navigate("paywall") },
+                    healthConnectAvailable = viewModel.isHealthConnectAvailable,
+                    onUpdateVolumeUnit = { viewModel.setVolumeUnit(it) },
+                    onUpdateGlassSize = { viewModel.setGlassSize(it) },
+                    onUpdateDailyGoal = { viewModel.setDailyGoal(it) },
+                    onUpdateSaveToHealth = { on, done -> viewModel.setSaveToHealth(on, done) }
                 )
             }
 
@@ -164,8 +171,9 @@ fun MainAppNavGraph(
                     pinScreen = strictMode,
                     reminder = reminder,
                     userProfile = uiState.userProfile,
-                    onConfirmHydration = { remId, text, snoozeCount ->
-                        viewModel.logCompletion(remId, text, snoozeCount)
+                    isWater = viewModel.isWaterReminder(reminder),
+                    onConfirmHydration = { remId, amountMl ->
+                        viewModel.logCompletion(remId, amountMl)
                         navController.popBackStack()
                     },
                     onSnooze = { remId ->

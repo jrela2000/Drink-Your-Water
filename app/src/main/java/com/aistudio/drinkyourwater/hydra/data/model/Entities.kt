@@ -1,5 +1,6 @@
 package com.aistudio.drinkyourwater.hydra.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -36,7 +37,9 @@ data class CompletionLog(
     val reminderText: String,
     val wasScheduledAt: Long = System.currentTimeMillis(),
     val completedAt: Long = System.currentTimeMillis(),
-    val snoozeCount: Int = 0
+    val snoozeCount: Int = 0,
+    /** Water drunk at this check-in in milliliters; null for habits and for logs before 1.1. */
+    val amountMl: Int? = null
 )
 
 @Entity(tableName = "user_profiles")
@@ -52,5 +55,12 @@ data class UserProfile(
     // the database schema doesn't change.
     val streakCount: Int = 0,
     val bestStreak: Int = 0,
-    val totalCompletions: Int = 0
+    val totalCompletions: Int = 0,
+    // Added in database version 3 (app 1.1). Null means "use the locale default"; see VolumeUnit.
+    val volumeUnit: String? = null, // oz | ml
+    val glassSizeMl: Int? = null,
+    val dailyGoalMl: Int? = null,
+    /** Also write each confirmed water amount to Health Connect. */
+    @ColumnInfo(defaultValue = "0")
+    val saveToHealth: Boolean = false
 )
