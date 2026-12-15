@@ -2,6 +2,9 @@ import SwiftUI
 
 struct OnboardingView: View {
     @Environment(AppStore.self) private var store
+    @Environment(PurchaseManager.self) private var purchases
+    @State private var showPaywall = false
+    @State private var buildAfterPaywall = false
     @State private var step = 1
     @State private var style: MotivationalStyle = .waterFacts
     @State private var isBuilding = false
@@ -35,6 +38,14 @@ struct OnboardingView: View {
         .background(Palette.background.ignoresSafeArea())
         .fullScreenCover(isPresented: $isBuilding) {
             FrameworkBuilderView(onActivated: { store.completeOnboarding(style: style) })
+        }
+        .sheet(isPresented: $showPaywall, onDismiss: {
+            if buildAfterPaywall {
+                buildAfterPaywall = false
+                isBuilding = true
+            }
+        }) {
+            PaywallView(onUnlocked: { buildAfterPaywall = true })
         }
     }
 
@@ -176,9 +187,15 @@ struct OnboardingView: View {
         VStack(spacing: 24) {
             Spacer()
             header("square.stack.3d.up.fill", "Custom Habit Frameworks",
-                   "Water is free! You can also build check-in schedules for medications, movement, study time, prayer, and vitamins.")
+                   "Water reminders are free, always. With a plan, you can also build check-in schedules for medications, movement, study time, prayer, and vitamins.")
             Spacer()
-            Button("Build a Custom Habit Framework") { isBuilding = true }
+            Button("See Custom Habit Plans") {
+                if FrameworkAccess.canCreate(tier: purchases.tier, frameworks: store.data.frameworks) {
+                    isBuilding = true
+                } else {
+                    showPaywall = true
+                }
+            }
                 .buttonStyle(PrimaryButtonStyle())
             Button("Start With Water Only") { store.completeOnboarding(style: style) }
                 .foregroundStyle(Palette.freshBlue)

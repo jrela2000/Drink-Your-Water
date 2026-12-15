@@ -255,6 +255,22 @@ struct Framework: Codable, Identifiable, Hashable {
     var overlayTheme: OverlayTheme = .midnightWater
     var customMessage: String = ""
     var isWater: Bool = false
+    /// Made in version 1.0, when custom habits were free: it stays free and doesn't count
+    /// toward a paid tier's limit.
+    var isGrandfathered: Bool = false
+}
+
+extension Framework {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        overlayTheme = try c.decodeIfPresent(OverlayTheme.self, forKey: .overlayTheme) ?? .midnightWater
+        customMessage = try c.decodeIfPresent(String.self, forKey: .customMessage) ?? ""
+        isWater = try c.decodeIfPresent(Bool.self, forKey: .isWater) ?? false
+        // Missing means it was saved by 1.0 (before paid tiers), so it's grandfathered.
+        isGrandfathered = try c.decodeIfPresent(Bool.self, forKey: .isGrandfathered) ?? !isWater
+    }
 }
 
 struct CompletionLog: Codable, Identifiable, Hashable {

@@ -3,6 +3,9 @@ import UIKit
 
 struct HomeView: View {
     @Environment(AppStore.self) private var store
+    @Environment(PurchaseManager.self) private var purchases
+    @State private var showPaywall = false
+    @State private var buildAfterPaywall = false
     @State private var editing: Reminder?
     @State private var isAdding = false
     @State private var isBuilding = false
@@ -48,7 +51,7 @@ struct HomeView: View {
                             .foregroundStyle(Palette.onSurface)
                             .padding(.top, 16)
                         ForEach(["Medication & Supplement Schedule", "Post-Study Movement & Stretch"], id: \.self) { name in
-                            Button { isBuilding = true } label: { suggestionCard(name) }
+                            Button { openBuilder() } label: { suggestionCard(name) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -67,6 +70,14 @@ struct HomeView: View {
             .sheet(item: $editing) { ReminderEditorView(existing: $0) }
             .sheet(isPresented: $isAdding) { ReminderEditorView(existing: nil) }
             .fullScreenCover(isPresented: $isBuilding) { FrameworkBuilderView() }
+            .sheet(isPresented: $showPaywall, onDismiss: {
+                if buildAfterPaywall {
+                    buildAfterPaywall = false
+                    isBuilding = true
+                }
+            }) {
+                PaywallView(onUnlocked: { buildAfterPaywall = true })
+            }
         }
     }
 
@@ -110,7 +121,7 @@ struct HomeView: View {
     }
 
     private var builderBanner: some View {
-        Button { isBuilding = true } label: {
+        Button { openBuilder() } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Build Custom Habit Framework")
@@ -132,6 +143,15 @@ struct HomeView: View {
             .card(Palette.freshBlue.opacity(0.12))
         }
         .buttonStyle(.plain)
+    }
+
+    /// Custom habits need a plan with room; otherwise show the plans first.
+    private func openBuilder() {
+        if FrameworkAccess.canCreate(tier: purchases.tier, frameworks: store.data.frameworks) {
+            isBuilding = true
+        } else {
+            showPaywall = true
+        }
     }
 
     private func suggestionCard(_ name: String) -> some View {

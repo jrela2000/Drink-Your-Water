@@ -1,6 +1,6 @@
 # Drink Your Water — Terms of Use
 
-**Effective date:** October 31, 2026
+**Effective date:** December 15, 2026
 
 These terms are an agreement between you and Jarrod Simpson ("we", "us") for your use of the Drink Your Water apps for Android and iPhone (the "App"). By downloading or using the App, you agree to these terms. If you don't agree, please don't use the App.
 
@@ -16,7 +16,12 @@ If you got the App from the Apple App Store, section 13 also applies. If you got
 
 ## 3. Price
 
-The App is currently free. If we ever offer paid features, you'll see the price and terms before you buy, and the purchase will be handled by Apple or Google under their terms.
+Water reminders are free, always. Custom habit frameworks (for medications, movement, study, prayer and more) need a paid plan: **Starter** (up to 2 custom habits), **Builder** (up to 4) or **Full Stack** (up to 6). Each plan is offered two ways:
+
+- **Monthly:** an auto-renewing subscription of one month. It renews automatically unless you cancel at least 24 hours before the end of the current period, and you're charged for the renewal within the 24 hours before it ends. You can manage or cancel it in your Apple Account or Google Play settings. Cancelling stops future renewals; the plan stays active until the end of the period you paid for.
+- **Lifetime:** a one-time purchase that doesn't renew and stays unlocked on your Apple Account or Google account. Use Restore Purchases to unlock it again on a new phone.
+
+Prices are shown in the app before you buy. Payment, refunds and billing are handled by Apple or Google under their terms, and their refund policies apply. Custom habits you made before paid plans existed stay free. If a plan ends, the custom habits you already made aren't deleted.
 
 ## 4. Not medical advice
 

@@ -1,13 +1,13 @@
 # Drink Your Water — Privacy Policy
 
-**Effective date:** December 10, 2026
+**Effective date:** December 15, 2026
 
 **Applies to:** the Drink Your Water apps for Android and iPhone (listed in the stores as "Drink Your Water: Check-ins").
 
 ## The short version
 
 - **No account.** Neither app asks you to sign up or sign in. Your reminders, habits and check-in history stay on your phone, and we never receive them.
-- **Subscriptions.** If you buy a subscription, the purchase is handled by Google Play or the Apple App Store. Our subscription provider, RevenueCat, receives an anonymous ID and your purchase status so the app can unlock what you bought.
+- **Subscriptions.** If you buy a plan (monthly or lifetime), the purchase is handled by Google Play or the Apple App Store. On Android, our purchase provider, RevenueCat, receives an anonymous ID and your purchase status so the app can unlock what you bought. On iPhone, purchases go only through Apple, and we receive nothing.
 - **No tracking, ads or analytics.** Neither app contains advertising, analytics, crash-reporting or tracking code, and we never sell your data.
 - **You're in control.** Delete your data at any time in the app.
 
@@ -31,13 +31,17 @@ This information lives **on your device only**, in the app's private storage. Ot
 
 If you turn on **Save to Apple Health** in the iPhone app's Settings, each water amount you confirm is also saved to Apple's Health app on your iPhone, as Water. This is off until you turn it on, and iOS asks for your permission first. The app only writes water amounts; it never reads anything from Health. Health data stays in Apple's Health app under Apple's privacy protections and is never sent to us. You can turn it off in the app's Settings or in the Health app, and delete saved entries in the Health app.
 
+## Health Connect (Android, optional)
+
+If you turn on **Save to Health Connect** in the Android app's Settings, each water amount you confirm is also saved to Health Connect on your phone, as Hydration. This is off until you turn it on, and Android asks for your permission first. The app only writes hydration; it never reads anything from Health Connect. That data stays on your phone in Health Connect and is never sent to us. You can turn it off in the app's Settings or in Health Connect, and delete saved entries in Health Connect. Our use of information received from Health Connect follows the Health Connect Permissions policy, including its Limited Use requirements.
+
 ## Subscriptions and purchases
 
-The apps may offer optional paid subscriptions that unlock additional reminder types. The water reminder itself is free.
+The apps offer optional paid plans that unlock additional reminder types, as a monthly subscription or a one-time lifetime purchase. The water reminder itself is free.
 
 - **Payments** are processed by Google Play or the Apple App Store. We never see or store your payment card or billing details.
-- **RevenueCat** is the service we use to confirm what you've purchased. To do that, the app sends it an anonymous app user ID (random, not your name or email) and the purchase and subscription status that Google or Apple reports, along with basic technical information such as your app version and device type. RevenueCat processes this on our behalf, and only to unlock and restore what you bought. It isn't used for advertising, and we don't sell it. RevenueCat's own policy is at https://www.revenuecat.com/privacy.
-- **Internet access.** The Android app uses internet access only for this purpose, and the iPhone app currently doesn't use the internet at all. Nothing about your reminders, habits or check-ins is ever sent anywhere.
+- **RevenueCat** is the service the Android app uses to confirm what you've purchased. To do that, the app sends it an anonymous app user ID (random, not your name or email) and the purchase and subscription status that Google or Apple reports, along with basic technical information such as your app version and device type. RevenueCat processes this on our behalf, and only to unlock and restore what you bought. It isn't used for advertising, and we don't sell it. RevenueCat's own policy is at https://www.revenuecat.com/privacy.
+- **Internet access.** The Android app uses internet access only for this purpose. The iPhone app checks purchases directly with Apple's App Store (StoreKit) and has no servers or third-party services of its own. Nothing about your reminders, habits or check-ins is ever sent anywhere.
 
 ## Permissions the app uses
 
@@ -46,9 +50,11 @@ The apps may offer optional paid subscriptions that unlock additional reminder t
 | Notifications | To deliver your reminders, and to re-alert you if a check-in goes unanswered. |
 | Exact alarms (Android) | So reminders arrive at the time you set rather than whenever Android gets around to it. |
 | Run after restart (Android) | To reschedule your reminders after your phone restarts. |
+| In-app purchases (iPhone) | To buy, restore and check plans through Apple's App Store. Apple handles payment; we don't receive your purchase details. |
 | Internet and network state (Android) | To check subscription status with Google Play and RevenueCat. Your reminders and check-in history are not sent. |
 | Billing (Android) | To let you buy or restore a subscription through Google Play. |
 | Vibration (Android) | So reminders can vibrate. |
+| Health Connect (Android, optional) | Only if you turn on Save to Health Connect: to save the water amounts you confirm as Hydration. Write-only; nothing is read from Health Connect or sent anywhere. |
 | Apple Health (iPhone, optional) | Only if you turn on Save to Apple Health: to save the water amounts you confirm to the Health app. Write-only; nothing is read from Health or sent anywhere. |
 | Time Sensitive notifications and Background App Refresh (iPhone) | So reminders can come through Focus modes, and so the app can keep your upcoming reminders scheduled. Background refresh only schedules reminders on your phone; nothing is sent anywhere. |
 | Screen pinning (Android, optional) | Used only if you turn on Strict Mode. It keeps the check-in screen in front until you confirm or snooze. It's a standard Android feature you control, and Android always keeps an exit gesture available. |
