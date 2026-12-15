@@ -99,10 +99,20 @@ object PlanChoice {
 
 /** Rules for how many custom habit frameworks a subscription allows. */
 object FrameworkAccess {
+    /** Active custom frameworks that count toward a plan: not water, not grandfathered. */
+    fun counted(frameworks: List<com.aistudio.drinkyourwater.hydra.data.model.Framework>, grandfathered: Set<Long>): Int =
+        frameworks.count { !it.isWater && it.status == "active" && it.id !in grandfathered }
+
     fun canCreate(tier: SubscriptionTier?, activeCustomFrameworks: Int): Boolean =
         tier != null && activeCustomFrameworks < tier.frameworkLimit
 
     /** The smallest tier that would let the user have [wanted] custom frameworks. */
     fun tierFor(wanted: Int): SubscriptionTier? =
         SubscriptionTier.entries.firstOrNull { it.frameworkLimit >= wanted }
+}
+
+/** Terms and privacy pages linked from the paywall (also listed in the store). */
+object LegalLinks {
+    const val TERMS = "https://jarrodqsimpson.com/drink-your-water/terms"
+    const val PRIVACY = "https://jarrodqsimpson.com/drink-your-water/privacy"
 }

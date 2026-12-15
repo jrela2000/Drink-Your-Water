@@ -1,5 +1,7 @@
 package com.aistudio.drinkyourwater.hydra.ui.navigation
 
+import com.aistudio.drinkyourwater.hydra.billing.LegalLinks
+import com.aistudio.drinkyourwater.hydra.billing.SubscriptionTier
 import com.aistudio.drinkyourwater.hydra.water.unit
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -51,6 +53,19 @@ fun MainAppNavGraph(
     val context = LocalContext.current
     var paywallBusy by remember { mutableStateOf(false) }
     var paywallMessage by remember { mutableStateOf<String?>(null) }
+    val grandfathered by viewModel.grandfathered.collectAsState()
+    val countedCustom = FrameworkAccess.counted(uiState.frameworks, grandfathered)
+    val openUrl: (String) -> Unit = { url ->
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    }
+    // After buying or restoring: straight to the builder if there's room now (like iOS).
+    val afterUnlock: () -> Unit = {
+        if (FrameworkAccess.canCreate(viewModel.billingState.value.tier, countedCustom)) {
+            navController.navigate("builder") { popUpTo("paywall") { inclusive = true } }
+        } else {
+            navController.popBackStack()
+        }
+    }
     val currentRoute = navBackStackEntry?.destination?.route ?: "home"
 
     val isMainTab = currentRoute in listOf("home", "progress", "settings")
@@ -96,7 +111,12 @@ fun MainAppNavGraph(
                             popUpTo("onboarding") { inclusive = true }
                         }
                     },
-                    moreTypesAvailable = billing.isAvailable
+                    moreTypesAvailable = billing.isAvailable,
+                    onSeePlans = { style ->
+                        viewModel.completeOnboarding(style)
+                        navController.navigate("home") { popUpTo("onboarding") { inclusive = true } }
+                        navController.navigate("paywall")
+                    }
                 )
             }
 
@@ -114,9 +134,8 @@ fun MainAppNavGraph(
                     onAddNewReminder = { navController.navigate("reminder_setup/-1") },
                     billing = billing,
                     onNavigateToBuilder = {
-                        val active = uiState.frameworks.count { !it.isWater && it.status == "active" }
-                        // Subscribers with room left go straight to the builder; everyone else sees plans.
-                        navController.navigate(if (FrameworkAccess.canCreate(billing.tier, active)) "builder" else "paywall")
+                        // Plans with room left go straight to the builder; everyone else sees plans.
+                        navController.navigate(if (FrameworkAccess.canCreate(billing.tier, countedCustom)) "builder" else "paywall")
                     }
                 )
             }
@@ -148,6 +167,7 @@ fun MainAppNavGraph(
                     onUpdateStrictMode = { viewModel.setStrictMode(it) },
                     billing = billing,
                     onOpenPaywall = { navController.navigate("paywall") },
+                    customHabitsUsed = countedCustom,
                     healthConnectAvailable = viewModel.isHealthConnectAvailable,
                     onUpdateVolumeUnit = { viewModel.setVolumeUnit(it) },
                     onUpdateGlassSize = { viewModel.setGlassSize(it) },
@@ -223,7 +243,7 @@ fun MainAppNavGraph(
                         viewModel.purchase(activity, plan) { result ->
                             paywallBusy = false
                             when (result) {
-                                is PurchaseResult.Success -> navController.popBackStack()
+                                is PurchaseResult.Success -> afterUnlock()
                                 is PurchaseResult.Failed -> paywallMessage = result.reason
                                 PurchaseResult.Cancelled -> Unit
                             }
@@ -236,7 +256,7 @@ fun MainAppNavGraph(
                             paywallBusy = false
                             when (result) {
                                 is PurchaseResult.Success ->
-                                    if (result.tier != null) navController.popBackStack()
+                                    if (result.tier != null) afterUnlock()
                                     else paywallMessage = "No previous purchase found for this Google account."
                                 is PurchaseResult.Failed -> paywallMessage = result.reason
                                 PurchaseResult.Cancelled -> Unit
@@ -248,7 +268,11 @@ fun MainAppNavGraph(
                             Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions"))
                         )
                     },
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    initialTier = FrameworkAccess.tierFor(countedCustom + 1) ?: SubscriptionTier.FULL_STACK,
+                    grandfatheredCount = uiState.frameworks.count { it.id in grandfathered && !it.isWater },
+                    onOpenTerms = { openUrl(LegalLinks.TERMS) },
+                    onOpenPrivacy = { openUrl(LegalLinks.PRIVACY) }
                 )
             }
 

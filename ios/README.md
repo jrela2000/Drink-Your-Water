@@ -85,6 +85,50 @@ screen pinning has no iPhone equivalent. So on iOS:
   decode would make the app reseed and overwrite the user's data. Keep new fields that way;
   `WaterAmountTests.testDataSavedByVersion1_0StillLoads` guards it.
 
+## Paid plans (1.1)
+
+Water reminders are free, always. Custom habit frameworks need a plan, sold with Apple's
+**StoreKit 2** directly (no RevenueCat, no server), so the App Privacy label stays "Data Not
+Collected". Same tiers and prices as Android:
+
+| Tier | Custom habits | Monthly | Lifetime (one-time) |
+|---|---|---|---|
+| Starter | 2 | $2.99 | $29.99 |
+| Builder | 4 | $5.99 | $59.99 |
+| Full Stack | 6 | $8.99 | $89.99 |
+
+- Code: `Core/Plans.swift` (tiers, product IDs, limits; unit-tested), `Purchases/PurchaseManager.swift`
+  (StoreKit), `UI/Screens/PaywallView.swift`. Home, onboarding step 6 and Settings open the
+  paywall when there's no room for another custom habit.
+- **Grandfathering:** custom habits made in 1.0 (when they were free) stay free and don't count
+  toward a plan's limit (`Framework.isGrandfathered`, set when 1.0 data is loaded). Nothing is
+  ever switched off when a plan ends; it only stops new custom habits.
+
+### App Store Connect setup (before submitting 1.1)
+
+1. **Business:** sign the Paid Apps Agreement and add banking and tax info. Purchases can't be
+   tested in TestFlight until this is active.
+2. **Subscriptions:** create one subscription group (e.g. "Custom Habit Plans") with three
+   1-month auto-renewable subscriptions. Rank them Full Stack (level 1), Builder (2),
+   Starter (3) so moving between them is an upgrade or downgrade.
+   - `com.aistudio.drinkyourwater.hydra.starter.monthly` $2.99
+   - `com.aistudio.drinkyourwater.hydra.builder.monthly` $5.99
+   - `com.aistudio.drinkyourwater.hydra.fullstack.monthly` $8.99
+3. **In-App Purchases:** three **non-consumables**:
+   - `com.aistudio.drinkyourwater.hydra.starter.lifetime` $29.99
+   - `com.aistudio.drinkyourwater.hydra.builder.lifetime` $59.99
+   - `com.aistudio.drinkyourwater.hydra.fullstack.lifetime` $89.99
+4. Each product needs a display name, description and a review screenshot of the paywall.
+   Attach the six products to the 1.1 version before submitting it (first-time IAPs are
+   reviewed together with an app version).
+5. **App Information:** add the Terms of Use (EULA) link
+   `https://jarrodqsimpson.com/drink-your-water/terms` to the description or the custom EULA
+   field, as Apple requires for subscriptions. The paywall already links Terms and Privacy.
+6. **App Review notes:** "Custom habit frameworks are a paid plan (monthly or lifetime). Water
+   reminders stay free. Custom habits created in 1.0 remain free for existing users. Settings ›
+   plan card opens the paywall; Restore Purchases is on the paywall and in Settings."
+7. Test in TestFlight with a Sandbox Apple Account (Settings › App Store › Sandbox Account).
+
 ### The Pray Focus–style upgrade (phase 2)
 
 The founder notes in `docs/lock-screen-mechanism.md` say this feature is modeled on Pray Focus.
@@ -114,6 +158,7 @@ stopping.
 | `Store/AppStore.swift` | App state. Every change saves to disk and re-syncs notifications |
 | `Notifications/` | Scheduling Time Sensitive notifications, snoozes, the Drank/Done/Snooze buttons and the 64-notification window |
 | `Health/` | Optional write-only Apple Health water logging |
+| `Purchases/` | StoreKit 2: prices, purchases, restore and what the user owns |
 | `UI/` | SwiftUI screens: onboarding, home, progress, settings, check-in overlay, framework builder |
 | `App/` | App entry point, notification tap/snooze handling, screenshot mode for CI |
 | `Resources/` | App icon, the four chime sounds, privacy manifest |

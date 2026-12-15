@@ -16,7 +16,7 @@ sending anything.
 | Website | https://jarrodqsimpson.com |
 | Privacy Policy URL | https://jarrodqsimpson.com/drink-your-water/privacy |
 | Terms URL | https://jarrodqsimpson.com/drink-your-water/terms |
-| Effective date | December 10, 2026 |
+| Effective date | December 15, 2026 |
 | Governing law | State of Illinois, USA |
 | Store name | Drink Your Water: Check-ins |
 
@@ -25,15 +25,20 @@ the effective date whenever either document changes.
 
 ## Facts the drafts rely on (re-check if the code changes)
 
+- **Health Connect (Android, 1.1+):** off by default; Settings › Water › Save to Health Connect
+  asks for `android.permission.health.WRITE_HYDRATION` only. Nothing is read. Needs the Play
+  Console Health apps declaration before release.
 - **Apple Health (iPhone, 1.1+):** off by default; Settings → Save to Apple Health asks iOS for
   write-only access to Water (`HKQuantityTypeIdentifier.dietaryWater`). Nothing is read from Health.
 - **Network access (Android):** the manifest declares `INTERNET`, `ACCESS_NETWORK_STATE` and
   `com.android.vending.BILLING` for the RevenueCat subscription SDK. Network calls happen only
   when the RevenueCat key is set (billing on); reminders and history are never sent.
-- **Third-party SDKs:** RevenueCat (subscriptions only). No analytics, ads, crash-reporting or
-  tracking libraries.
+- **Third-party SDKs:** RevenueCat on Android (purchases only). The iPhone app has none. No
+  analytics, ads, crash-reporting or tracking libraries.
 - **iPhone:** the native SwiftUI app in `ios/` (the one in the App Store, bundle
-  `com.aistudio.drinkyourwater.hydra`) has no account, no purchases and no network access. The
+  `com.aistudio.drinkyourwater.hydra`) has no account and no servers. From 1.1 it sells plans
+  with Apple's StoreKit 2 only (monthly subscriptions and lifetime non-consumables); the only
+  network traffic is StoreKit talking to Apple. The
   separate Base44 web app (`com.drinkyourwater.app`) is not published and isn't covered here.
 - **On-device storage:**
   - Android: a Room database plus one SharedPreferences flag for Strict Mode.
@@ -47,8 +52,10 @@ the effective date whenever either document changes.
 
 ## Store privacy answers that match these drafts
 
-- **Apple App Store, App Privacy:** "Data Not Collected" is accurate for iPhone 1.0. Revisit it
-  when the iPhone app adds subscriptions (RevenueCat: purchase history and an anonymous ID).
+- **Apple App Store, App Privacy:** "Data Not Collected" stays accurate in 1.1. Purchases go
+  through StoreKit only, Apple doesn't count its own purchase handling as collection by the
+  developer, and Apple Health water is written on the device. Revisit it if the iPhone app ever
+  adds RevenueCat or any server.
 - **Google Play, Data safety (updated Nov 9, 2026):** collects Purchase history and Device or
   other IDs (RevenueCat), required, app functionality, not shared (service provider),
   encrypted in transit. Deletion question left blank.

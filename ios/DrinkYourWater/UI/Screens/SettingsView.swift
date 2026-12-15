@@ -3,6 +3,8 @@ import UIKit
 
 struct SettingsView: View {
     @Environment(AppStore.self) private var store
+    @Environment(PurchaseManager.self) private var purchases
+    @State private var showPaywall = false
     @State private var showSounds = false
     @State private var confirmWipe = false
     @State private var healthDenied = false
@@ -14,16 +16,24 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section {
-                    HStack(spacing: 12) {
-                        IconBadge(systemName: "checkmark.seal.fill", tint: Palette.confirmGreen)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("All Habit Reminders Active").font(.headline)
-                            Text("Water hydration plus any custom habits you build — free for now")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                    Button { showPaywall = true } label: {
+                        HStack(spacing: 12) {
+                            IconBadge(systemName: "checkmark.seal.fill", tint: Palette.confirmGreen)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(planTitle).font(.headline).foregroundStyle(Palette.onSurface)
+                                Text(planDetail)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
                         }
+                        .padding(.vertical, 4)
                     }
-                    .padding(.vertical, 4)
+                    .buttonStyle(.plain)
+                    Button("Restore Purchases") { Task { await purchases.restore() } }
+                } footer: {
+                    if let message = purchases.message { Text(message) }
                 }
 
                 Section("Check-in Screen") {
@@ -155,6 +165,7 @@ struct SettingsView: View {
             .sheet(isPresented: $showSounds) {
                 SoundPickerSheet(selected: profile.notificationSound) { store.setNotificationSound($0) }
             }
+            .sheet(isPresented: $showPaywall) { PaywallView() }
             .alert("Apple Health is off", isPresented: $healthDenied) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -170,6 +181,21 @@ struct SettingsView: View {
                 Text("This permanently erases all custom habit frameworks, check-in history and streaks.")
             }
         }
+    }
+
+    private var planTitle: String {
+        guard let tier = purchases.tier else { return "Free Plan" }
+        return purchases.ownership.lifetimeTier == tier ? "\(tier.displayName) for Life" : "\(tier.displayName) Plan"
+    }
+
+    private var planDetail: String {
+        let counted = FrameworkAccess.countedFrameworks(store.data.frameworks)
+        let grandfathered = store.data.frameworks.filter(\.isGrandfathered).count
+        let kept = grandfathered > 0 ? " Your \(grandfathered) earlier custom \(grandfathered == 1 ? "habit stays" : "habits stay") free." : ""
+        guard let tier = purchases.tier else {
+            return "Water reminders are free, always. Tap to see plans for custom habits." + kept
+        }
+        return "\(counted) of \(tier.frameworkLimit) custom habits used. Tap to change plan." + kept
     }
 
     /// The picker's list, plus the current value if it isn't one of the standard choices.

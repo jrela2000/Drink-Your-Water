@@ -9,6 +9,7 @@ import com.aistudio.drinkyourwater.hydra.billing.BillingManager
 import com.aistudio.drinkyourwater.hydra.billing.BillingState
 import com.aistudio.drinkyourwater.hydra.billing.DisabledBillingManager
 import com.aistudio.drinkyourwater.hydra.billing.FrameworkAccess
+import com.aistudio.drinkyourwater.hydra.billing.Grandfathering
 import com.aistudio.drinkyourwater.hydra.billing.Plan
 import com.aistudio.drinkyourwater.hydra.billing.PurchaseResult
 import com.aistudio.drinkyourwater.hydra.data.db.AppDatabase
@@ -50,6 +51,11 @@ class WaterViewModel(application: Application) : AndroidViewModel(application) {
     /** Subscription status and prices; [BillingState.isAvailable] is false when billing is off. */
     val billingState: StateFlow<BillingState> = billing.state
 
+    private val _grandfathered = MutableStateFlow(Grandfathering.ids(application))
+
+    /** Custom frameworks made before paid plans: free, and not counted toward a plan. */
+    val grandfathered: StateFlow<Set<Long>> = _grandfathered
+
     init {
         viewModelScope.launch { if (billing.state.value.isAvailable) billing.refresh() }
     }
@@ -59,6 +65,7 @@ class WaterViewModel(application: Application) : AndroidViewModel(application) {
         repository = WaterRepository(db)
         viewModelScope.launch {
             repository.ensureInitialDataSeeded()
+            _grandfathered.value = Grandfathering.recordOnce(application, repository.getAllFrameworksOnce())
             // Re-sync alarms with the active reminder set on every app open, since alarms
             // set with AlarmManager don't persist across reboots and edits made while the
             // app was closed (or before exact-alarm permission was granted) need to be honored.
@@ -194,7 +201,7 @@ class WaterViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             // Custom habits need a subscription with room left; the UI routes to the paywall
             // first, this keeps the rule in one place if something else reaches the builder.
-            val active = uiState.value.frameworks.count { !it.isWater && it.status == "active" }
+            val active = FrameworkAccess.counted(uiState.value.frameworks, _grandfathered.value)
             if (!FrameworkAccess.canCreate(billing.state.value.tier, active)) {
                 onBlocked()
                 return@launch
@@ -274,6 +281,8 @@ class WaterViewModel(application: Application) : AndroidViewModel(application) {
 
     fun wipeAllData() {
         setStrictMode(false)
+        Grandfathering.clear(getApplication())
+        _grandfathered.value = emptySet()
         viewModelScope.launch {
             uiState.value.reminders.forEach { ReminderScheduler.cancelReminder(getApplication(), it.id) }
             repository.wipeAllUserDataAndReset()

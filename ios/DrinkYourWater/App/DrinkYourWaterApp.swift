@@ -9,14 +9,17 @@ struct DrinkYourWaterApp: App {
 
     var body: some Scene {
         let store = appDelegate.store
+        let purchases = appDelegate.purchases
         WindowGroup {
             RootView()
                 .environment(store)
+                .environment(purchases)
                 .environment(\.screenshotTab, appDelegate.screenshot?.tab)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task { await store.syncNotifications() }
+                Task { await purchases.refreshOwnership() }
             }
         }
         .backgroundTask(.appRefresh(AppStore.refreshTaskID)) {
@@ -28,6 +31,8 @@ struct DrinkYourWaterApp: App {
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     let screenshot = ScreenshotMode.fromLaunchArguments()
     lazy var store: AppStore = screenshot?.makeStore() ?? AppStore()
+    /// No App Store calls in screenshot mode.
+    @MainActor lazy var purchases = PurchaseManager(live: screenshot == nil)
 
     func application(
         _ application: UIApplication,

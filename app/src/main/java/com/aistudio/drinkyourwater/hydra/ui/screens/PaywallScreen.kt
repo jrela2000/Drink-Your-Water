@@ -66,7 +66,11 @@ fun PaywallScreen(
     onManageSubscription: () -> Unit,
     onBack: () -> Unit,
     initialTier: SubscriptionTier = SubscriptionTier.BUILDER,
-    initialPeriod: BillingPeriod = BillingPeriod.LIFETIME
+    initialPeriod: BillingPeriod = BillingPeriod.LIFETIME,
+    /** Custom habits made before paid plans; they stay free (shown as a note). */
+    grandfatheredCount: Int = 0,
+    onOpenTerms: () -> Unit = {},
+    onOpenPrivacy: () -> Unit = {}
 ) {
     var period by remember { mutableStateOf(initialPeriod) }
     var selected by remember { mutableStateOf(initialTier) }
@@ -107,6 +111,15 @@ fun PaywallScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (grandfatheredCount > 0) {
+                    Text(
+                        text = "Your $grandfatheredCount custom ${if (grandfatheredCount == 1) "habit" else "habits"} " +
+                            "from before stay free and don't count toward a plan.",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = com.aistudio.drinkyourwater.hydra.ui.theme.ConfirmGreen,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
             }
 
             item {
@@ -194,15 +207,25 @@ fun PaywallScreen(
                                 append("If you have a monthly plan, cancel it in Google Play > Payments & subscriptions after you buy, so it doesn't renew. ")
                             }
                         } else {
-                            append("Monthly plans renew automatically until you cancel in Google Play > Payments & subscriptions. ")
+                            append("Monthly plans are auto-renewing subscriptions of one month. They renew automatically until you cancel in Google Play > Payments & subscriptions; cancelling keeps the plan until the end of the month you paid for. ")
                         }
                         append("Payment is charged to your Google Play account at confirmation.")
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)
+                    modifier = Modifier.fillMaxWidth()
                 )
+            }
+
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)
+                ) {
+                    TextButton(onClick = onOpenTerms, modifier = Modifier.testTag("paywall_terms")) { Text("Terms of Use") }
+                    TextButton(onClick = onOpenPrivacy, modifier = Modifier.testTag("paywall_privacy")) { Text("Privacy Policy") }
+                }
             }
         }
     }
