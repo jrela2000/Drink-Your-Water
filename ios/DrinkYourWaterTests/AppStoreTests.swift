@@ -6,7 +6,7 @@ final class AppStoreTests: XCTestCase {
     private func makeStore() -> AppStore {
         var data = SeedData.initial()
         data.profile.onboardingComplete = true
-        return AppStore(file: nil, scheduler: nil, initialData: data)
+        return AppStore(file: nil, scheduler: nil, health: nil, initialData: data)
     }
 
     func testSnoozeIsCappedAtTwoPerFiring() async {

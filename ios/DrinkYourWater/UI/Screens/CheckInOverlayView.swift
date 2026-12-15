@@ -9,6 +9,8 @@ struct CheckInOverlayView: View {
     @Environment(AppStore.self) private var store
     @State private var pulse = false
     @State private var confirmed = false
+    /// Water amount picked on this check-in; nil means the glass size from Settings.
+    @State private var pickedML: Int?
 
     var body: some View {
         let reminder = store.reminder(id: checkIn.reminderID)
@@ -16,6 +18,9 @@ struct CheckInOverlayView: View {
         let copy = reminder.map { store.data.overlayCopy(for: $0) } ?? store.profile.motivationalStyle.overlayCopy
         let snoozesLeft = store.snoozesLeft(for: checkIn)
         let snoozesUsed = AppData.maxSnoozesPerFiring - snoozesLeft
+        let isWater = reminder.map { store.data.isWater($0) } ?? true
+        let unit = store.profile.volumeUnit
+        let amountML = pickedML ?? store.profile.glassSizeML
 
         ZStack {
             theme.gradient.ignoresSafeArea()
@@ -86,15 +91,22 @@ struct CheckInOverlayView: View {
                     .padding(.bottom, 40)
                 } else {
                     VStack(spacing: 12) {
+                        if isWater {
+                            amountPicker(unit: unit, selected: amountML)
+                        }
+
                         Button {
-                            store.confirm(checkIn)
+                            store.confirm(checkIn, amountML: isWater ? amountML : nil)
                             withAnimation(.spring) { confirmed = true }
                             Task {
                                 try? await Task.sleep(for: .seconds(1.2))
                                 store.activeCheckIn = nil
                             }
                         } label: {
-                            Label("I Did It — Confirm ✓", systemImage: "checkmark.circle.fill")
+                            Label(
+                                isWater ? "I Drank \(unit.format(amountML)) — Confirm ✓" : "I Did It — Confirm ✓",
+                                systemImage: "checkmark.circle.fill"
+                            )
                         }
                         .buttonStyle(PrimaryButtonStyle(color: Palette.confirmGreen))
 
@@ -122,5 +134,32 @@ struct CheckInOverlayView: View {
             .padding(.horizontal, 24)
         }
         .sensoryFeedback(.success, trigger: confirmed)
+    }
+
+    /// Quick amounts, plus the user's glass size if it isn't one of them.
+    private func amountPicker(unit: VolumeUnit, selected: Int) -> some View {
+        let choices = Array(Set(unit.quickAmountsML + [store.profile.glassSizeML])).sorted()
+        return VStack(spacing: 8) {
+            Text("How much did you drink?")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.85))
+            HStack(spacing: 8) {
+                ForEach(choices, id: \.self) { ml in
+                    let isOn = ml == selected
+                    Button { pickedML = ml } label: {
+                        Text(unit.format(ml))
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .foregroundStyle(isOn ? Color.black.opacity(0.8) : .white)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(isOn ? Color.white : Color.white.opacity(0.15), in: Capsule())
+                    }
+                    .accessibilityLabel(unit.format(ml))
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.bottom, 4)
     }
 }

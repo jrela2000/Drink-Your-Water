@@ -16,7 +16,7 @@ sending anything.
 | Website | https://jarrodqsimpson.com |
 | Privacy Policy URL | https://jarrodqsimpson.com/drink-your-water/privacy |
 | Terms URL | https://jarrodqsimpson.com/drink-your-water/terms |
-| Effective date | November 9, 2026 |
+| Effective date | December 10, 2026 |
 | Governing law | State of Illinois, USA |
 | Store name | Drink Your Water: Check-ins |
 
@@ -25,6 +25,8 @@ the effective date whenever either document changes.
 
 ## Facts the drafts rely on (re-check if the code changes)
 
+- **Apple Health (iPhone, 1.1+):** off by default; Settings → Save to Apple Health asks iOS for
+  write-only access to Water (`HKQuantityTypeIdentifier.dietaryWater`). Nothing is read from Health.
 - **Network access (Android):** the manifest declares `INTERNET`, `ACCESS_NETWORK_STATE` and
   `com.android.vending.BILLING` for the RevenueCat subscription SDK. Network calls happen only
   when the RevenueCat key is set (billing on); reminders and history are never sent.

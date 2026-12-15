@@ -160,6 +160,68 @@ enum NotificationSound: String, Codable, CaseIterable, Identifiable {
     var fileName: String { "\(rawValue).wav" }
 }
 
+/// How water amounts are shown. Amounts are always stored in milliliters.
+enum VolumeUnit: String, Codable, CaseIterable, Identifiable {
+    case ounces = "oz"
+    case milliliters = "ml"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .ounces: return "Ounces (oz)"
+        case .milliliters: return "Milliliters (ml)"
+        }
+    }
+
+    static let mlPerOunce = 29.5735
+
+    static func ml(fromOunces ounces: Int) -> Int { Int((Double(ounces) * mlPerOunce).rounded()) }
+
+    /// US-style locales get ounces; everyone else gets milliliters.
+    static var localeDefault: VolumeUnit {
+        Locale.current.measurementSystem == .us ? .ounces : .milliliters
+    }
+
+    var defaultGlassML: Int { self == .ounces ? Self.ml(fromOunces: 8) : 250 }
+    var defaultGoalML: Int { self == .ounces ? Self.ml(fromOunces: 64) : 2000 }
+
+    /// Amount buttons on the check-in screen.
+    var quickAmountsML: [Int] {
+        self == .ounces ? [4, 8, 12, 16].map(Self.ml(fromOunces:)) : [150, 250, 330, 500]
+    }
+
+    var glassChoicesML: [Int] {
+        self == .ounces ? [4, 6, 8, 10, 12, 16, 20, 24].map(Self.ml(fromOunces:))
+                        : [150, 200, 250, 300, 330, 400, 500, 750]
+    }
+
+    var goalChoicesML: [Int] {
+        self == .ounces ? stride(from: 32, through: 128, by: 8).map(Self.ml(fromOunces:))
+                        : Array(stride(from: 1000, through: 4000, by: 250))
+    }
+
+    /// "8 oz" or "250 ml" (1,000 ml and up as liters, e.g. "1.5 L").
+    func format(_ ml: Int) -> String {
+        switch self {
+        case .ounces:
+            return "\(Int((Double(ml) / Self.mlPerOunce).rounded())) oz"
+        case .milliliters:
+            if ml >= 1000 {
+                let liters = Double(ml) / 1000
+                let text = liters.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US")))
+                return "\(text) L"
+            }
+            return "\(ml) ml"
+        }
+    }
+
+    /// The choice in `choices` closest to `ml`, so switching units lands on a tidy value.
+    func nearest(_ ml: Int, in choices: [Int]) -> Int {
+        choices.min { abs($0 - ml) < abs($1 - ml) } ?? ml
+    }
+}
+
 struct Reminder: Codable, Identifiable, Hashable {
     var id: UUID = UUID()
     var text: String
@@ -202,6 +264,9 @@ struct CompletionLog: Codable, Identifiable, Hashable {
     var scheduledFor: Date
     var completedAt: Date
     var snoozeCount: Int
+    /// Water drunk at this check-in, in milliliters. nil for habit check-ins and for
+    /// check-ins logged before version 1.1.
+    var amountML: Int?
 }
 
 struct UserProfile: Codable, Hashable {
@@ -210,10 +275,33 @@ struct UserProfile: Codable, Hashable {
     var overlayTheme: OverlayTheme = .midnightWater
     var notificationSound: NotificationSound = .tone1
     var vacationModeEnd: Date?
+    var volumeUnit: VolumeUnit = .localeDefault
+    var glassSizeML: Int = VolumeUnit.localeDefault.defaultGlassML
+    var dailyGoalML: Int = VolumeUnit.localeDefault.defaultGoalML
+    /// Also save each confirmed water amount to Apple Health.
+    var saveToHealth: Bool = false
 
     func isOnVacation(at now: Date) -> Bool {
         guard let end = vacationModeEnd else { return false }
         return end > now
+    }
+}
+
+extension UserProfile {
+    /// Every field falls back to its default, so a profile saved by an older version (which
+    /// lacks the newer fields) still loads instead of failing and losing the user's data.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = UserProfile()
+        onboardingComplete = try c.decodeIfPresent(Bool.self, forKey: .onboardingComplete) ?? d.onboardingComplete
+        motivationalStyle = try c.decodeIfPresent(MotivationalStyle.self, forKey: .motivationalStyle) ?? d.motivationalStyle
+        overlayTheme = try c.decodeIfPresent(OverlayTheme.self, forKey: .overlayTheme) ?? d.overlayTheme
+        notificationSound = try c.decodeIfPresent(NotificationSound.self, forKey: .notificationSound) ?? d.notificationSound
+        vacationModeEnd = try c.decodeIfPresent(Date.self, forKey: .vacationModeEnd)
+        volumeUnit = try c.decodeIfPresent(VolumeUnit.self, forKey: .volumeUnit) ?? d.volumeUnit
+        glassSizeML = try c.decodeIfPresent(Int.self, forKey: .glassSizeML) ?? volumeUnit.defaultGlassML
+        dailyGoalML = try c.decodeIfPresent(Int.self, forKey: .dailyGoalML) ?? volumeUnit.defaultGoalML
+        saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
     }
 }
 
@@ -236,6 +324,11 @@ struct AppData: Codable, Hashable {
     func framework(for reminder: Reminder) -> Framework? {
         guard let id = reminder.frameworkID else { return nil }
         return frameworks.first { $0.id == id }
+    }
+
+    /// Water reminders ask how much was drunk; custom habits (vitamins, prayer...) don't.
+    func isWater(_ reminder: Reminder) -> Bool {
+        framework(for: reminder)?.isWater ?? true
     }
 
     /// Custom frameworks carry their own theme/message; water reminders follow the profile.

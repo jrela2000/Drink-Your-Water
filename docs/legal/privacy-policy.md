@@ -1,6 +1,6 @@
 # Drink Your Water — Privacy Policy
 
-**Effective date:** November 9, 2026
+**Effective date:** December 10, 2026
 
 **Applies to:** the Drink Your Water apps for Android and iPhone (listed in the stores as "Drink Your Water: Check-ins").
 
@@ -22,10 +22,14 @@ Drink Your Water is made by Jarrod Simpson ("we", "us"). You can reach us at sup
 The apps keep the following:
 
 - **Your reminders and habits:** names, times, repeat settings, active days, and any custom habit frameworks and messages you create.
-- **Your check-in history:** when you confirmed a check-in and how many times you snoozed it. This powers your streaks and progress screen.
-- **Your settings:** color theme, motivational style, notification chime, vacation mode, Strict Mode (Android), and whether you've finished onboarding.
+- **Your check-in history:** when you confirmed a check-in, how many times you snoozed it, and for water check-ins, how much you drank. This powers your streaks and progress screen.
+- **Your settings:** color theme, motivational style, notification chime, water units, glass size and daily goal, vacation mode, Strict Mode (Android), and whether you've finished onboarding.
 
 This information lives **on your device only**, in the app's private storage. Other apps can't read it, and the app never sends it to us or anyone else.
+
+## Apple Health (iPhone, optional)
+
+If you turn on **Save to Apple Health** in the iPhone app's Settings, each water amount you confirm is also saved to Apple's Health app on your iPhone, as Water. This is off until you turn it on, and iOS asks for your permission first. The app only writes water amounts; it never reads anything from Health. Health data stays in Apple's Health app under Apple's privacy protections and is never sent to us. You can turn it off in the app's Settings or in the Health app, and delete saved entries in the Health app.
 
 ## Subscriptions and purchases
 
@@ -45,6 +49,7 @@ The apps may offer optional paid subscriptions that unlock additional reminder t
 | Internet and network state (Android) | To check subscription status with Google Play and RevenueCat. Your reminders and check-in history are not sent. |
 | Billing (Android) | To let you buy or restore a subscription through Google Play. |
 | Vibration (Android) | So reminders can vibrate. |
+| Apple Health (iPhone, optional) | Only if you turn on Save to Apple Health: to save the water amounts you confirm to the Health app. Write-only; nothing is read from Health or sent anywhere. |
 | Time Sensitive notifications and Background App Refresh (iPhone) | So reminders can come through Focus modes, and so the app can keep your upcoming reminders scheduled. Background refresh only schedules reminders on your phone; nothing is sent anywhere. |
 | Screen pinning (Android, optional) | Used only if you turn on Strict Mode. It keeps the check-in screen in front until you confirm or snooze. It's a standard Android feature you control, and Android always keeps an exit gesture available. |
 

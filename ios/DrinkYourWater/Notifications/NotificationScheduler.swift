@@ -12,9 +12,14 @@ import UserNotifications
 final class NotificationScheduler {
     static let shared = NotificationScheduler()
 
+    // Habit reminders keep the original category IDs so notifications scheduled by 1.0 still work.
     static let reminderCategory = "REMINDER"
     static let finalSnoozeCategory = "REMINDER_NO_SNOOZE"
+    static let waterCategory = "WATER"
+    static let waterFinalSnoozeCategory = "WATER_NO_SNOOZE"
     static let snoozeAction = "SNOOZE"
+    /// Confirms without opening the app: from the iPhone's banner or the Apple Watch.
+    static let confirmAction = "CONFIRM"
 
     static let reminderIDKey = "reminderID"
     static let firingKey = "firing"
@@ -33,19 +38,30 @@ final class NotificationScheduler {
 
     private let center = UNUserNotificationCenter.current()
 
-    func registerCategories() {
+    /// Notification buttons. iPhone notifications are mirrored to a paired Apple Watch, so
+    /// these buttons are also how people check in from their wrist. The water button shows the
+    /// glass size, so this is re-registered whenever the profile changes.
+    func registerCategories(for profile: UserProfile) {
         let snooze = UNNotificationAction(
             identifier: Self.snoozeAction,
             title: "Snooze \(AppData.snoozeMinutes) min",
             options: []
         )
-        let withSnooze = UNNotificationCategory(
-            identifier: Self.reminderCategory, actions: [snooze], intentIdentifiers: [], options: []
+        let drank = UNNotificationAction(
+            identifier: Self.confirmAction,
+            title: "Drank \(profile.volumeUnit.format(profile.glassSizeML)) ✓",
+            options: []
         )
-        let noSnooze = UNNotificationCategory(
-            identifier: Self.finalSnoozeCategory, actions: [], intentIdentifiers: [], options: []
-        )
-        center.setNotificationCategories([withSnooze, noSnooze])
+        let done = UNNotificationAction(identifier: Self.confirmAction, title: "Done ✓", options: [])
+        func category(_ id: String, _ actions: [UNNotificationAction]) -> UNNotificationCategory {
+            UNNotificationCategory(identifier: id, actions: actions, intentIdentifiers: [], options: [])
+        }
+        center.setNotificationCategories([
+            category(Self.reminderCategory, [done, snooze]),
+            category(Self.finalSnoozeCategory, [done]),
+            category(Self.waterCategory, [drank, snooze]),
+            category(Self.waterFinalSnoozeCategory, [drank]),
+        ])
     }
 
     func requestAuthorization() async -> Bool {
@@ -162,13 +178,15 @@ final class NotificationScheduler {
         let content = UNMutableNotificationContent()
         if escalationLevel > 0 {
             content.title = "Still waiting: \(reminder.text)"
-            content.body = "Reminder \(escalationLevel + 1) of \(AppData.maxEscalations + 1). Tap to confirm or snooze."
+            content.body = "Reminder \(escalationLevel + 1) of \(AppData.maxEscalations + 1). Confirm or snooze."
         } else {
             content.title = reminder.text
             content.body = data.notificationBody(for: reminder)
         }
         content.sound = UNNotificationSound(named: UNNotificationSoundName(data.profile.notificationSound.fileName))
-        content.categoryIdentifier = canSnooze ? Self.reminderCategory : Self.finalSnoozeCategory
+        content.categoryIdentifier = data.isWater(reminder)
+            ? (canSnooze ? Self.waterCategory : Self.waterFinalSnoozeCategory)
+            : (canSnooze ? Self.reminderCategory : Self.finalSnoozeCategory)
         content.threadIdentifier = "reminders"
         content.interruptionLevel = .timeSensitive
         content.userInfo = [
