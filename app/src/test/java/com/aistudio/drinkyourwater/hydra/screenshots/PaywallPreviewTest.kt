@@ -28,7 +28,7 @@ class PaywallPreviewTest {
     private val plans = SubscriptionTier.entries.flatMap { tier ->
         listOf(
             Plan(tier, BillingPeriod.MONTHLY, tier.monthlyFallback, "${tier.id}_monthly"),
-            Plan(tier, BillingPeriod.YEARLY, tier.yearlyFallback, "${tier.id}_yearly")
+            Plan(tier, BillingPeriod.LIFETIME, tier.lifetimeFallback, "${tier.id}_lifetime")
         )
     }
 

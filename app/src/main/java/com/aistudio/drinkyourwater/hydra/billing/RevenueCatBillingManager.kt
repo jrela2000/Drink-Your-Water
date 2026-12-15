@@ -23,7 +23,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 /**
  * Play Billing through RevenueCat. RevenueCat owns receipt validation and entitlement state; the
  * app only reads the active entitlements ("starter", "builder", "fullstack") and the current
- * offering's packages ("<tier>_monthly" / "<tier>_yearly").
+ * offering's packages ("<tier>_monthly" subscriptions and "<tier>_lifetime" one-time purchases).
  */
 class RevenueCatBillingManager private constructor() : BillingManager {
 
@@ -35,7 +35,7 @@ class RevenueCatBillingManager private constructor() : BillingManager {
 
     private fun listenForChanges() {
         Purchases.sharedInstance.updatedCustomerInfoListener = com.revenuecat.purchases.interfaces.UpdatedCustomerInfoListener { info ->
-            _state.update { it.copy(tier = tierOf(info)) }
+            _state.update { it.copy(tier = tierOf(info), lifetimeTier = lifetimeTierOf(info)) }
         }
     }
 
@@ -47,6 +47,7 @@ class RevenueCatBillingManager private constructor() : BillingManager {
             current.copy(
                 isLoading = false,
                 tier = info?.let(::tierOf) ?: current.tier,
+                lifetimeTier = if (info != null) lifetimeTierOf(info) else current.lifetimeTier,
                 plans = offerings?.let(::plansOf) ?: current.plans,
                 message = if (info == null && offerings == null) "Couldn't reach the store. Check your connection." else null
             )
@@ -61,7 +62,7 @@ class RevenueCatBillingManager private constructor() : BillingManager {
                 object : PurchaseCallback {
                     override fun onCompleted(storeTransaction: StoreTransaction, customerInfo: CustomerInfo) {
                         val tier = tierOf(customerInfo)
-                        _state.update { it.copy(tier = tier) }
+                        _state.update { it.copy(tier = tier, lifetimeTier = lifetimeTierOf(customerInfo)) }
                         if (cont.isActive) cont.resume(PurchaseResult.Success(tier))
                     }
 
@@ -82,7 +83,7 @@ class RevenueCatBillingManager private constructor() : BillingManager {
         Purchases.sharedInstance.restorePurchases(object : ReceiveCustomerInfoCallback {
             override fun onReceived(customerInfo: CustomerInfo) {
                 val tier = tierOf(customerInfo)
-                _state.update { it.copy(tier = tier) }
+                _state.update { it.copy(tier = tier, lifetimeTier = lifetimeTierOf(customerInfo)) }
                 if (cont.isActive) cont.resume(PurchaseResult.Success(tier))
             }
 
@@ -108,6 +109,10 @@ class RevenueCatBillingManager private constructor() : BillingManager {
 
     private fun tierOf(info: CustomerInfo): SubscriptionTier? =
         SubscriptionTier.highestOf(info.entitlements.active.keys)
+
+    /** Entitlements unlocked by a lifetime (non-consumable) purchase have no expiration date. */
+    private fun lifetimeTierOf(info: CustomerInfo): SubscriptionTier? =
+        SubscriptionTier.highestOf(info.entitlements.active.values.filter { it.expirationDate == null }.map { it.identifier }.toSet())
 
     private fun plansOf(offerings: Offerings): List<Plan> {
         val available = offerings.current?.availablePackages.orEmpty()
