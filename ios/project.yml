@@ -28,6 +28,8 @@ targets:
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
         NSHealthUpdateUsageDescription: "If you turn on Save to Apple Health in Settings, each water amount you confirm is saved to the Health app as Water. Drink Your Water never reads your health data."
+        # Required by App Store Connect for any app with the HealthKit entitlement, even write-only.
+        NSHealthShareUsageDescription: "Drink Your Water only saves the water you confirm to the Health app, and only if you turn on Save to Apple Health in Settings. It never reads your health data."
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
