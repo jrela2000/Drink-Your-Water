@@ -13,7 +13,6 @@ final class PurchaseManager {
     var message: String?
 
     /// Off in screenshots and previews: no App Store calls, fallback prices.
-    /// False in screenshot mode and tests: no App Store calls.
     @ObservationIgnored let isLive: Bool
     @ObservationIgnored private var updates: Task<Void, Never>?
 
