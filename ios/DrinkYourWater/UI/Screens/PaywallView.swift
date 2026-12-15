@@ -30,6 +30,8 @@ struct PaywallView: View {
         let ownership = purchases.ownership
         let owned = ownership.owns(selected, period)
         let product = purchases.product(selected, period)
+        // Screenshot mode has no StoreKit; show the button as it looks with plans loaded.
+        let ready = product != nil || !purchases.isLive
         let grandfathered = store.data.frameworks.filter(\.isGrandfathered).count
 
         NavigationStack {
@@ -75,12 +77,12 @@ struct PaywallView: View {
                         if busy {
                             ProgressView().tint(.white)
                         } else {
-                            Text(buttonTitle(owned: owned, loaded: product != nil))
+                            Text(buttonTitle(owned: owned, loaded: ready))
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
-                    .disabled(busy || owned || product == nil)
-                    .opacity(busy || owned || product == nil ? 0.6 : 1)
+                    .disabled(busy || owned || !ready)
+                    .opacity(busy || owned || !ready ? 0.6 : 1)
 
                     HStack(spacing: 20) {
                         Button("Restore Purchases") {
