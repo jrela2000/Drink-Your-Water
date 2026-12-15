@@ -54,7 +54,13 @@ jobs:
       - name: Room schema export is committed
         run: |
           git status --porcelain app/schemas
-          test -z "$(git status --porcelain app/schemas)"
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            # Print new or changed schema files so they can be copied into the repo.
+            git ls-files --others --modified app/schemas | while read -r f; do
+              echo "::group::$f"; cat "$f"; echo "::endgroup::"
+            done
+            exit 1
+          fi
 
       - name: Upload test reports
         if: failure()
