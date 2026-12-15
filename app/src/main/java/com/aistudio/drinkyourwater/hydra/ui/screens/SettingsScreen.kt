@@ -66,7 +66,9 @@ fun SettingsScreen(
     strictMode: Boolean = false,
     onUpdateStrictMode: (Boolean) -> Unit = {},
     billing: BillingState = BillingState(),
-    onOpenPaywall: () -> Unit = {}
+    onOpenPaywall: () -> Unit = {},
+    /** Custom habits counting toward the plan (grandfathered ones don't). */
+    customHabitsUsed: Int = 0
 ) {
     var showSoundSheet by remember { mutableStateOf(false) }
     var showStrictModeDialog by remember { mutableStateOf(false) }
@@ -200,13 +202,17 @@ fun SettingsScreen(
 
                             Column {
                                 Text(
-                                    text = if (billing.isAvailable) (billing.tier?.let { "${it.displayName} plan" } ?: "Free plan") else "Water Reminders Active",
+                                    text = if (billing.isAvailable) {
+                                        billing.tier?.let { tier ->
+                                            if (billing.lifetimeTier == tier) "${tier.displayName} for Life" else "${tier.displayName} plan"
+                                        } ?: "Free plan"
+                                    } else "Water Reminders Active",
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = if (billing.isAvailable) {
-                                        billing.tier?.let { "Up to ${it.frameworkLimit} custom habits. Tap to change plan." }
+                                        billing.tier?.let { "$customHabitsUsed of ${it.frameworkLimit} custom habits used. Tap to change plan." }
                                             ?: "Water reminders are always free. Tap to see more reminder types."
                                     } else "More reminder types are coming soon",
                                     style = MaterialTheme.typography.bodySmall,

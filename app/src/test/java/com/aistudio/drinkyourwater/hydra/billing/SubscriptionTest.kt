@@ -76,4 +76,13 @@ class SubscriptionTest {
         assertEquals(SubscriptionTier.FULL_STACK, FrameworkAccess.tierFor(6))
         assertNull(FrameworkAccess.tierFor(7))
     }
+
+    @Test fun `grandfathered and water frameworks don't count toward a plan`() {
+        fun fw(id: Long, water: Boolean = false, status: String = "active") =
+            com.aistudio.drinkyourwater.hydra.data.model.Framework(id = id, name = "f$id", isWater = water, status = status)
+        val frameworks = listOf(fw(1, water = true), fw(2), fw(3), fw(4), fw(5, status = "draft"))
+        assertEquals(3, FrameworkAccess.counted(frameworks, grandfathered = emptySet()))
+        assertEquals(1, FrameworkAccess.counted(frameworks, grandfathered = setOf(2L, 3L)))
+        assertTrue(FrameworkAccess.canCreate(SubscriptionTier.STARTER, FrameworkAccess.counted(frameworks, setOf(2L, 3L))))
+    }
 }

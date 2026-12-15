@@ -17,6 +17,9 @@ interface FrameworkDao {
     @Query("SELECT * FROM frameworks WHERE id = :id")
     suspend fun getFrameworkById(id: Long): Framework?
 
+    @Query("SELECT * FROM frameworks")
+    suspend fun getAllFrameworksDirect(): List<Framework>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFramework(framework: Framework): Long
 

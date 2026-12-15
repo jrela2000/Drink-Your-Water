@@ -115,6 +115,8 @@ class WaterRepository(private val db: AppDatabase) {
         return db.reminderDao().getReminderById(id)
     }
 
+    suspend fun getAllFrameworksOnce(): List<Framework> = db.frameworkDao().getAllFrameworksDirect()
+
     suspend fun getAllRemindersOnce(): List<Reminder> {
         return db.reminderDao().getAllRemindersDirect()
     }

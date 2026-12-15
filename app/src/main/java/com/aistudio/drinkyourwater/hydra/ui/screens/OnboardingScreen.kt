@@ -55,7 +55,9 @@ import com.aistudio.drinkyourwater.hydra.ui.theme.MidnightWater
 @Composable
 fun OnboardingScreen(
     onCompleteOnboarding: (String) -> Unit,
-    moreTypesAvailable: Boolean = false
+    moreTypesAvailable: Boolean = false,
+    /** Finishes onboarding and opens the plans (only offered when billing is on). */
+    onSeePlans: (String) -> Unit = onCompleteOnboarding
 ) {
     var step by remember { mutableIntStateOf(1) }
     var selectedMotivationalStyle by remember { mutableStateOf("waterFacts") }
@@ -107,7 +109,8 @@ fun OnboardingScreen(
                     )
                     6 -> OnboardingStep6(
                         moreTypesAvailable = moreTypesAvailable,
-                        onStartWater = { onCompleteOnboarding(selectedMotivationalStyle) }
+                        onStartWater = { onCompleteOnboarding(selectedMotivationalStyle) },
+                        onSeePlans = { onSeePlans(selectedMotivationalStyle) }
                     )
                 }
             }
@@ -424,7 +427,8 @@ private fun OnboardingStep5(
 @Composable
 private fun OnboardingStep6(
     moreTypesAvailable: Boolean,
-    onStartWater: () -> Unit
+    onStartWater: () -> Unit,
+    onSeePlans: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -443,7 +447,7 @@ private fun OnboardingStep6(
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = if (moreTypesAvailable) {
-                    "Water check-ins are free. You can add lock overlays for medications, movement, study time, prayer, and vitamins later with a subscription."
+                    "Water reminders are free, always. With a plan, you can also build check-ins for medications, movement, study time, prayer, and vitamins."
                 } else {
                     "Water check-ins are ready now. Lock overlays for medications, movement, study time, prayer, and vitamins are on the way."
                 },
@@ -463,6 +467,14 @@ private fun OnboardingStep6(
                 testTag = "finish_onboarding_btn"
             ) {
                 Text("Start With Water", fontWeight = FontWeight.Bold)
+            }
+            if (moreTypesAvailable) {
+                androidx.compose.material3.TextButton(
+                    onClick = onSeePlans,
+                    modifier = Modifier.fillMaxWidth().testTag("see_plans_btn")
+                ) {
+                    Text("See Custom Habit Plans", fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
