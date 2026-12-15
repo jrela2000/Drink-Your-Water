@@ -33,7 +33,7 @@ Android catch-up with iOS 1.1. Same choices, defaults and rules as the iPhone ap
 
 The migration is additive (`completion_logs.amountMl`, `user_profiles.volumeUnit`,
 `glassSizeMl`, `dailyGoalMl`, `saveToHealth`). `WaterAmountTest` migrates a real version-2
-database. Commit the generated `app/schemas/.../3.json` from the first CI or local build.
+database. The exported schema is `app/schemas/.../3.json`.
 
 ## Before releasing to Play
 
