@@ -9,9 +9,39 @@ import org.junit.Test
 class SubscriptionTest {
 
     @Test fun `package ids map to a tier and period`() {
-        assertEquals(SubscriptionTier.BUILDER to BillingPeriod.YEARLY, Plan.parse("builder_yearly"))
+        assertEquals(SubscriptionTier.BUILDER to BillingPeriod.LIFETIME, Plan.parse("builder_lifetime"))
         assertEquals(SubscriptionTier.FULL_STACK to BillingPeriod.MONTHLY, Plan.parse("fullstack_monthly"))
-        assertEquals(SubscriptionTier.STARTER to BillingPeriod.YEARLY, Plan.parse("Starter_Annual"))
+        assertEquals(SubscriptionTier.STARTER to BillingPeriod.LIFETIME, Plan.parse("Starter_Lifetime"))
+    }
+
+    @Test fun `old yearly packages are no longer offered`() {
+        assertNull(Plan.parse("builder_yearly"))
+        assertNull(Plan.parse("starter_annual"))
+    }
+
+    @Test fun `lifetime prices`() {
+        assertEquals("$29.99", SubscriptionTier.STARTER.fallbackPrice(BillingPeriod.LIFETIME))
+        assertEquals("$59.99", SubscriptionTier.BUILDER.fallbackPrice(BillingPeriod.LIFETIME))
+        assertEquals("$89.99", SubscriptionTier.FULL_STACK.fallbackPrice(BillingPeriod.LIFETIME))
+        assertEquals("$5.99", SubscriptionTier.BUILDER.fallbackPrice(BillingPeriod.MONTHLY))
+    }
+
+    @Test fun `a monthly subscriber can still buy the same tier for life`() {
+        val monthlyBuilder = BillingState(isAvailable = true, tier = SubscriptionTier.BUILDER)
+        assertTrue(PlanChoice.isOwned(monthlyBuilder, SubscriptionTier.BUILDER, BillingPeriod.MONTHLY))
+        assertFalse(PlanChoice.isOwned(monthlyBuilder, SubscriptionTier.BUILDER, BillingPeriod.LIFETIME))
+        assertTrue(PlanChoice.shouldRemindToCancel(monthlyBuilder, BillingPeriod.LIFETIME))
+        assertFalse(PlanChoice.shouldRemindToCancel(monthlyBuilder, BillingPeriod.MONTHLY))
+    }
+
+    @Test fun `a lifetime owner has nothing to buy or cancel for that tier`() {
+        val lifetimeBuilder = BillingState(
+            isAvailable = true, tier = SubscriptionTier.BUILDER, lifetimeTier = SubscriptionTier.BUILDER
+        )
+        assertTrue(PlanChoice.isOwned(lifetimeBuilder, SubscriptionTier.BUILDER, BillingPeriod.LIFETIME))
+        assertFalse(PlanChoice.isOwned(lifetimeBuilder, SubscriptionTier.FULL_STACK, BillingPeriod.LIFETIME))
+        assertFalse(PlanChoice.shouldRemindToCancel(lifetimeBuilder, BillingPeriod.LIFETIME))
+        assertFalse(PlanChoice.shouldRemindToCancel(BillingState(isAvailable = true), BillingPeriod.LIFETIME))
     }
 
     @Test fun `unknown or incomplete package ids are ignored`() {

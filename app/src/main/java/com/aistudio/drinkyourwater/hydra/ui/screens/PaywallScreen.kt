@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aistudio.drinkyourwater.hydra.billing.BillingPeriod
+import com.aistudio.drinkyourwater.hydra.billing.PlanChoice
 import com.aistudio.drinkyourwater.hydra.billing.BillingState
 import com.aistudio.drinkyourwater.hydra.billing.Plan
 import com.aistudio.drinkyourwater.hydra.billing.SubscriptionTier
@@ -65,7 +66,7 @@ fun PaywallScreen(
     onManageSubscription: () -> Unit,
     onBack: () -> Unit,
     initialTier: SubscriptionTier = SubscriptionTier.BUILDER,
-    initialPeriod: BillingPeriod = BillingPeriod.YEARLY
+    initialPeriod: BillingPeriod = BillingPeriod.LIFETIME
 ) {
     var period by remember { mutableStateOf(initialPeriod) }
     var selected by remember { mutableStateOf(initialTier) }
@@ -74,9 +75,11 @@ fun PaywallScreen(
         billing.plans.firstOrNull { it.tier == tier && it.period == period }
 
     fun priceFor(tier: SubscriptionTier): String =
-        planFor(tier)?.price ?: if (period == BillingPeriod.YEARLY) tier.yearlyFallback else tier.monthlyFallback
+        planFor(tier)?.price ?: tier.fallbackPrice(period)
 
     val selectedPlan = planFor(selected)
+    val owned = PlanChoice.isOwned(billing, selected, period)
+    val isLifetime = period == BillingPeriod.LIFETIME
 
     Scaffold(
         topBar = {
@@ -118,8 +121,8 @@ fun PaywallScreen(
                     PeriodChip("Monthly", period == BillingPeriod.MONTHLY, Modifier.weight(1f).testTag("period_monthly")) {
                         period = BillingPeriod.MONTHLY
                     }
-                    PeriodChip("Yearly", period == BillingPeriod.YEARLY, Modifier.weight(1f).testTag("period_yearly")) {
-                        period = BillingPeriod.YEARLY
+                    PeriodChip("Lifetime", period == BillingPeriod.LIFETIME, Modifier.weight(1f).testTag("period_lifetime")) {
+                        period = BillingPeriod.LIFETIME
                     }
                 }
             }
@@ -129,9 +132,9 @@ fun PaywallScreen(
                     TierCard(
                         tier = tier,
                         price = priceFor(tier),
-                        perLabel = if (period == BillingPeriod.YEARLY) "/year" else "/month",
+                        perLabel = if (isLifetime) " once" else "/month",
                         isSelected = tier == selected,
-                        isCurrent = billing.tier == tier,
+                        isCurrent = PlanChoice.isOwned(billing, tier, period),
                         popular = tier == SubscriptionTier.BUILDER,
                         onClick = { selected = tier }
                     )
@@ -152,7 +155,7 @@ fun PaywallScreen(
             item {
                 RippleButton(
                     onClick = { selectedPlan?.let(onSubscribe) },
-                    enabled = !busy && selectedPlan != null && billing.tier != selected,
+                    enabled = !busy && selectedPlan != null && !owned,
                     modifier = Modifier.fillMaxWidth(),
                     testTag = "subscribe_btn"
                 ) {
@@ -161,8 +164,9 @@ fun PaywallScreen(
                     } else {
                         Text(
                             text = when {
-                                billing.tier == selected -> "Your current plan"
+                                owned -> "Your current plan"
                                 billing.isLoading && selectedPlan == null -> "Loading plans…"
+                                isLifetime -> "Unlock ${selected.displayName} for Life"
                                 else -> "Subscribe to ${selected.displayName}"
                             },
                             fontWeight = FontWeight.Bold
@@ -174,7 +178,8 @@ fun PaywallScreen(
             item {
                 Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     TextButton(onClick = onRestore, enabled = !busy) { Text("Restore purchases") }
-                    if (billing.tier != null) {
+                    // Only subscribers have something to manage; a lifetime purchase never renews.
+                    if (billing.tier != null && billing.lifetimeTier != billing.tier) {
                         TextButton(onClick = onManageSubscription) { Text("Manage subscription") }
                     }
                 }
@@ -182,8 +187,17 @@ fun PaywallScreen(
 
             item {
                 Text(
-                    text = "Subscriptions renew automatically until you cancel in Google Play > Payments & subscriptions. " +
-                        "Payment is charged to your Google Play account at confirmation.",
+                    text = buildString {
+                        if (isLifetime) {
+                            append("Lifetime is a one-time payment: no subscription, nothing to cancel, and it stays unlocked on this Google account. ")
+                            if (PlanChoice.shouldRemindToCancel(billing, period)) {
+                                append("If you have a monthly plan, cancel it in Google Play > Payments & subscriptions after you buy, so it doesn't renew. ")
+                            }
+                        } else {
+                            append("Monthly plans renew automatically until you cancel in Google Play > Payments & subscriptions. ")
+                        }
+                        append("Payment is charged to your Google Play account at confirmation.")
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
