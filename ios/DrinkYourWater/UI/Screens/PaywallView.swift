@@ -7,13 +7,18 @@ struct PaywallView: View {
     /// Called after a purchase or restore leaves room for a new framework.
     var onUnlocked: (() -> Void)? = nil
 
+    init(initialPeriod: PlanPeriod = .lifetime, onUnlocked: (() -> Void)? = nil) {
+        _period = State(initialValue: initialPeriod)
+        self.onUnlocked = onUnlocked
+    }
+
     @Environment(AppStore.self) private var store
     @Environment(PurchaseManager.self) private var purchases
     @Environment(\.purchase) private var purchase
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
-    @State private var period: PlanPeriod = .lifetime
+    @State private var period: PlanPeriod
     @State private var selected: Tier = .builder
     @State private var busy = false
     @State private var showManage = false

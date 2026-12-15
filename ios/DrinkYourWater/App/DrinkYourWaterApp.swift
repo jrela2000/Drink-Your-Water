@@ -11,7 +11,13 @@ struct DrinkYourWaterApp: App {
         let store = appDelegate.store
         let purchases = appDelegate.purchases
         WindowGroup {
-            RootView()
+            Group {
+                if let period = appDelegate.screenshot?.paywallPeriod {
+                    PaywallView(initialPeriod: period)
+                } else {
+                    RootView()
+                }
+            }
                 .environment(store)
                 .environment(purchases)
                 .environment(\.screenshotTab, appDelegate.screenshot?.tab)

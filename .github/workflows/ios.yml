@@ -129,7 +129,7 @@ jobs:
           xcrun simctl install "$SIM_UDID" "$APP"
           for appearance in light dark; do
             xcrun simctl ui "$SIM_UDID" appearance $appearance
-            for screen in onboarding home progress settings checkin; do
+            for screen in onboarding home progress settings checkin paywall paywall-monthly; do
               xcrun simctl terminate "$SIM_UDID" $BUNDLE 2>/dev/null || true
               xcrun simctl launch "$SIM_UDID" $BUNDLE -screenshot $screen
               sleep 4

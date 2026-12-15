@@ -17,10 +17,20 @@ extension EnvironmentValues {
 }
 
 /// Debug-only launch mode used by CI to capture simulator screenshots with sample data:
-/// `-screenshot onboarding|home|progress|settings|checkin`. Data stays in memory and no
+/// `-screenshot onboarding|home|progress|settings|checkin|paywall|paywall-monthly`. The paywall
+/// screens show the plans on their own (App Review screenshots for the in-app purchases). Data stays in memory and no
 /// notifications are scheduled. Compiled out of Release builds.
 struct ScreenshotMode {
     let screen: String
+
+    /// Set for the paywall screenshots: which billing period is selected.
+    var paywallPeriod: PlanPeriod? {
+        switch screen {
+        case "paywall": return .lifetime
+        case "paywall-monthly": return .monthly
+        default: return nil
+        }
+    }
 
     var tab: AppTab? { AppTab(rawValue: screen) ?? (screen == "checkin" ? .home : nil) }
 
