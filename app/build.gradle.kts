@@ -46,7 +46,10 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      // R8 shrinking + obfuscation (Play flags 0% obfuscation). The mapping file ships inside
+      // the .aab, so Play Console de-obfuscates crash stack traces automatically.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
     }

@@ -44,6 +44,11 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug
 
+      # Release builds run R8 (shrink + obfuscate); this catches missing keep rules early.
+      # Stops before signing, so no upload keystore is needed.
+      - name: R8 release minify check
+        run: ./gradlew :app:minifyReleaseWithR8 -PrevenuecatAndroidKey=
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

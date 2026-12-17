@@ -3,6 +3,7 @@ package com.aistudio.drinkyourwater.hydra.ui.navigation
 import com.aistudio.drinkyourwater.hydra.billing.LegalLinks
 import com.aistudio.drinkyourwater.hydra.billing.SubscriptionTier
 import com.aistudio.drinkyourwater.hydra.water.unit
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -101,6 +102,9 @@ fun MainAppNavGraph(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                // Tell the screens' own Scaffolds these insets are already applied, so the
+                // status/navigation bar space isn't added twice edge-to-edge.
+                .consumeWindowInsets(innerPadding)
         ) {
             // Onboarding Route
             composable("onboarding") {
