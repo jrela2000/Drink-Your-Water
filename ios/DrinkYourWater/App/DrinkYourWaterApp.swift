@@ -15,6 +15,7 @@ struct DrinkYourWaterApp: App {
                 .environment(store)
                 .environment(purchases)
                 .environment(\.screenshotTab, appDelegate.screenshot?.tab)
+                .environment(\.screenshotClock, appDelegate.screenshot?.clock)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {

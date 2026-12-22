@@ -7,6 +7,7 @@ struct CheckInOverlayView: View {
     let checkIn: CheckIn
 
     @Environment(AppStore.self) private var store
+    @Environment(\.screenshotClock) private var screenshotClock
     @State private var pulse = false
     @State private var confirmed = false
     /// Water amount picked on this check-in; nil means the glass size from Settings.
@@ -36,7 +37,7 @@ struct CheckInOverlayView: View {
                         .background(.white.opacity(0.15), in: Capsule())
 
                     TimelineView(.everyMinute) { context in
-                        Text(context.date.formatted(date: .omitted, time: .shortened))
+                        Text((screenshotClock ?? context.date).formatted(date: .omitted, time: .shortened))
                             .font(.system(size: 52, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                     }

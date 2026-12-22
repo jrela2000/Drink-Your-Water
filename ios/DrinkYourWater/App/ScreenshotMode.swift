@@ -8,11 +8,22 @@ private struct ScreenshotTabKey: EnvironmentKey {
     static let defaultValue: AppTab? = nil
 }
 
+private struct ScreenshotClockKey: EnvironmentKey {
+    static let defaultValue: Date? = nil
+}
+
 extension EnvironmentValues {
     /// Set only in screenshot mode, to open a specific tab.
     var screenshotTab: AppTab? {
         get { self[ScreenshotTabKey.self] }
         set { self[ScreenshotTabKey.self] = newValue }
+    }
+
+    /// Set only in screenshot mode: the time the check-in clock shows, so it matches the
+    /// reminder on screen instead of the CI machine's clock.
+    var screenshotClock: Date? {
+        get { self[ScreenshotClockKey.self] }
+        set { self[ScreenshotClockKey.self] = newValue }
     }
 }
 
@@ -24,6 +35,12 @@ struct ScreenshotMode {
     let screen: String
 
     var tab: AppTab? { AppTab(rawValue: screen) ?? (["checkin", "meds"].contains(screen) ? .home : nil) }
+
+    /// Both check-in screenshots show an 8:00 AM reminder, so the clock says 8:00 AM.
+    var clock: Date? {
+        guard ["checkin", "meds"].contains(screen) else { return nil }
+        return Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date())
+    }
 
     static func fromLaunchArguments() -> ScreenshotMode? {
         #if DEBUG
@@ -47,7 +64,7 @@ struct ScreenshotMode {
             let meds = Framework(
                 name: "Medication & Supplement Schedule",
                 overlayTheme: .deepOcean,
-                customMessage: "Tap Done once you've taken them."
+                customMessage: "Confirm once you've taken them."
             )
             let morning = Reminder(text: "Morning meds + vitamin D", time: ClockTime(hour: 8, minute: 0), frameworkID: meds.id)
             let evening = Reminder(text: "Evening vitamins", time: ClockTime(hour: 20, minute: 0), frameworkID: meds.id)
