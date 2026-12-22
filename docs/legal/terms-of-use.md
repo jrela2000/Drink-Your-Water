@@ -1,6 +1,6 @@
 # Drink Your Water — Terms of Use
 
-**Effective date:** December 15, 2026
+**Effective date:** December 21, 2026
 
 These terms are an agreement between you and Jarrod Simpson ("we", "us") for your use of the Drink Your Water apps for Android and iPhone (the "App"). By downloading or using the App, you agree to these terms. If you don't agree, please don't use the App.
 
@@ -27,7 +27,7 @@ Prices are shown in the app before you buy. Payment, refunds and billing are han
 
 Drink Your Water is a habit and reminder tool. **It is not a medical device and doesn't give medical advice.** How much water you need depends on your health, activity and environment, and some conditions call for drinking more or less. Talk to a doctor or other qualified professional about your own needs.
 
-**Don't rely on the App for medication, treatment, or anything where a late or missed reminder could cause harm.** Use a method designed for that purpose, and follow your doctor's or pharmacist's instructions.
+You can use the App to remind yourself about medications and supplements, but **don't make it your only safeguard for medication, treatment, or anything where a late or missed reminder could cause harm** (see section 5). Always follow your doctor's or pharmacist's instructions.
 
 ## 5. Reminders aren't guaranteed
 
