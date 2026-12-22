@@ -54,7 +54,7 @@ struct CheckInOverlayView: View {
                         Circle()
                             .fill(.white.opacity(0.2))
                             .frame(width: 84, height: 84)
-                        Image(systemName: "drop.fill")
+                        Image(systemName: isWater ? AppData.waterIcon : AppData.habitIcon)
                             .font(.system(size: 44))
                             .foregroundStyle(.white)
                     }

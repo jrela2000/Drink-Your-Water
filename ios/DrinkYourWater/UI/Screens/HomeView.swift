@@ -39,6 +39,7 @@ struct HomeView: View {
                     ForEach(store.reminders) { reminder in
                         ReminderCard(
                             reminder: reminder,
+                            iconName: store.data.iconName(for: reminder),
                             onToggle: { store.setReminderActive(reminder.id, $0) },
                             onTestCheckIn: { store.beginCheckIn(reminderID: reminder.id) },
                             onEdit: { editing = reminder }

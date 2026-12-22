@@ -103,6 +103,15 @@ final class WaterAmountTests: XCTestCase {
         XCTAssertNil(store.data.logs.last?.amountML)
     }
 
+    func testWaterRemindersShowADropAndHabitRemindersABell() {
+        let store = makeStore()
+        store.createFramework(name: "Meds", theme: .deepOcean, customMessage: "",
+                              items: [(ClockTime(hour: 8, minute: 0), "Morning meds")])
+        let meds = store.reminders.first { $0.text == "Morning meds" }!
+        XCTAssertEqual(store.data.iconName(for: water(store)), "drop.fill")
+        XCTAssertEqual(store.data.iconName(for: meds), "bell.fill")
+    }
+
     func testSameFiringIsOnlyLoggedOnce() {
         let store = makeStore()
         let checkIn = CheckIn(reminderID: water(store).id, firing: Date(timeIntervalSince1970: 1_000))

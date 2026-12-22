@@ -337,6 +337,9 @@ struct AppData: Codable, Hashable {
     static let escalationMinutes = 10
     static let maxEscalations = 3
 
+    static let waterIcon = "drop.fill"
+    static let habitIcon = "bell.fill"
+
     func framework(for reminder: Reminder) -> Framework? {
         guard let id = reminder.frameworkID else { return nil }
         return frameworks.first { $0.id == id }
@@ -345,6 +348,11 @@ struct AppData: Codable, Hashable {
     /// Water reminders ask how much was drunk; custom habits (vitamins, prayer...) don't.
     func isWater(_ reminder: Reminder) -> Bool {
         framework(for: reminder)?.isWater ?? true
+    }
+
+    /// Water reminders show a drop; custom habit reminders (meds, vitamins, stretching…) a bell.
+    func iconName(for reminder: Reminder) -> String {
+        isWater(reminder) ? Self.waterIcon : Self.habitIcon
     }
 
     /// Custom frameworks carry their own theme/message; water reminders follow the profile.

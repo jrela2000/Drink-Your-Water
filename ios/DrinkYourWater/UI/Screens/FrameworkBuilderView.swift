@@ -224,7 +224,7 @@ struct PhonePreview: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(.white.opacity(0.15), in: Capsule())
-            Image(systemName: "drop.fill")
+            Image(systemName: AppData.habitIcon)
                 .font(.system(size: 28))
                 .foregroundStyle(.white)
                 .frame(width: 56, height: 56)

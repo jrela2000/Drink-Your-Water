@@ -17,12 +17,13 @@ extension EnvironmentValues {
 }
 
 /// Debug-only launch mode used by CI to capture simulator screenshots with sample data:
-/// `-screenshot onboarding|home|progress|settings|checkin`. Data stays in memory and no
+/// `-screenshot onboarding|home|progress|settings|checkin|meds`. `meds` adds a medication
+/// plan and opens its check-in, for the App Store's medication screenshot. Data stays in memory and no
 /// notifications are scheduled. Compiled out of Release builds.
 struct ScreenshotMode {
     let screen: String
 
-    var tab: AppTab? { AppTab(rawValue: screen) ?? (screen == "checkin" ? .home : nil) }
+    var tab: AppTab? { AppTab(rawValue: screen) ?? (["checkin", "meds"].contains(screen) ? .home : nil) }
 
     static func fromLaunchArguments() -> ScreenshotMode? {
         #if DEBUG
@@ -41,9 +42,25 @@ struct ScreenshotMode {
             data.profile.onboardingComplete = true
             data.logs = Self.sampleLogs(for: data.reminders)
         }
+        var medsReminderID: UUID?
+        if screen == "meds" {
+            let meds = Framework(
+                name: "Medication & Supplement Schedule",
+                overlayTheme: .deepOcean,
+                customMessage: "Tap Done once you've taken them."
+            )
+            let morning = Reminder(text: "Morning meds + vitamin D", time: ClockTime(hour: 8, minute: 0), frameworkID: meds.id)
+            let evening = Reminder(text: "Evening vitamins", time: ClockTime(hour: 20, minute: 0), frameworkID: meds.id)
+            data.frameworks.append(meds)
+            data.reminders += [morning, evening]
+            medsReminderID = morning.id
+        }
         let store = AppStore(file: nil, scheduler: nil, health: nil, initialData: data)
         if screen == "checkin", let first = store.reminders.first {
             store.beginCheckIn(reminderID: first.id)
+        }
+        if let medsReminderID {
+            store.beginCheckIn(reminderID: medsReminderID)
         }
         return store
     }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ReminderCard: View {
     let reminder: Reminder
+    var iconName: String = AppData.waterIcon
     let onToggle: (Bool) -> Void
     let onTestCheckIn: () -> Void
     let onEdit: () -> Void
@@ -9,7 +10,7 @@ struct ReminderCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                IconBadge(systemName: "drop.fill", tint: reminder.isActive ? Palette.freshBlue : Palette.snoozeGray)
+                IconBadge(systemName: iconName, tint: reminder.isActive ? Palette.freshBlue : Palette.snoozeGray)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(reminder.text)
                         .font(.headline)
