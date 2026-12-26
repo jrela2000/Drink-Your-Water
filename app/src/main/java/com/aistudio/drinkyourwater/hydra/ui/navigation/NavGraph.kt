@@ -29,6 +29,8 @@ import androidx.navigation.navArgument
 import com.aistudio.drinkyourwater.hydra.data.model.Reminder
 import com.aistudio.drinkyourwater.hydra.billing.FrameworkAccess
 import com.aistudio.drinkyourwater.hydra.billing.PurchaseResult
+import com.aistudio.drinkyourwater.hydra.ui.components.ConfirmExit
+import com.aistudio.drinkyourwater.hydra.ui.components.HomeTour
 import com.aistudio.drinkyourwater.hydra.ui.screens.HomeScreen
 import com.aistudio.drinkyourwater.hydra.ui.screens.PaywallScreen
 import com.aistudio.drinkyourwater.hydra.ui.screens.LockOverlayScreen
@@ -50,6 +52,7 @@ fun MainAppNavGraph(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val strictMode by viewModel.strictMode.collectAsState()
+    val homeTourSeen by viewModel.homeTourSeen.collectAsState()
     val billing by viewModel.billingState.collectAsState()
     val context = LocalContext.current
     var paywallBusy by remember { mutableStateOf(false) }
@@ -126,6 +129,13 @@ fun MainAppNavGraph(
 
             // Home Tab
             composable("home") {
+                // Home stays composed while it animates away, so check it's really the current screen.
+                val homeIsCurrent = navBackStackEntry?.destination?.route == "home"
+                ConfirmExit(enabled = homeIsCurrent) { (context as? Activity)?.finish() }
+                // A check-in opened from a notification comes first; the tour waits for it.
+                if (homeIsCurrent && !homeTourSeen && pendingReminderId == null && uiState.userProfile.onboardingComplete) {
+                    HomeTour(onFinish = { viewModel.setHomeTourSeen(true) })
+                }
                 HomeScreen(
                     userProfile = uiState.userProfile,
                     reminders = uiState.reminders,

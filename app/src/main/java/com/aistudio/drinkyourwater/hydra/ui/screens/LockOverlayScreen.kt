@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
@@ -234,7 +235,7 @@ fun LockOverlayScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.WaterDrop,
+                            imageVector = if (isWater) Icons.Default.WaterDrop else Icons.Default.Notifications,
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(48.dp)

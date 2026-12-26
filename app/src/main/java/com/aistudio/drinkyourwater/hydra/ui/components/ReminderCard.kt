@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LockClock
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,7 +50,9 @@ fun ReminderCard(
     onToggleActive: (Boolean) -> Unit,
     onTriggerLockOverlay: () -> Unit,
     onEditReminder: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Water reminders show a drop; custom habit reminders show a bell (same as iOS). */
+    isWater: Boolean = true
 ) {
     Card(
         modifier = modifier
@@ -84,8 +87,8 @@ fun ReminderCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.WaterDrop,
-                            contentDescription = "Water Reminder",
+                            imageVector = if (isWater) Icons.Default.WaterDrop else Icons.Default.Notifications,
+                            contentDescription = if (isWater) "Water Reminder" else "Habit Reminder",
                             tint = if (reminder.isActive) FreshBlue else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(22.dp)
                         )
