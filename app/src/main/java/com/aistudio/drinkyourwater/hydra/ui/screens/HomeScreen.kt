@@ -252,7 +252,8 @@ fun HomeScreen(
                     reminder = reminder,
                     onToggleActive = { isActive -> onToggleReminder(reminder.id, isActive) },
                     onTriggerLockOverlay = { onTriggerLockOverlay(reminder.id) },
-                    onEditReminder = { onEditReminder(reminder.id) }
+                    onEditReminder = { onEditReminder(reminder.id) },
+                    isWater = frameworks.firstOrNull { it.id == reminder.frameworkId }?.isWater ?: true
                 )
             }
 

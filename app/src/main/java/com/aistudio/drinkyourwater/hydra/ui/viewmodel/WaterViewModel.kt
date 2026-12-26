@@ -20,6 +20,7 @@ import com.aistudio.drinkyourwater.hydra.data.model.UserProfile
 import com.aistudio.drinkyourwater.hydra.data.repository.WaterRepository
 import com.aistudio.drinkyourwater.hydra.reminders.NotificationHelper
 import com.aistudio.drinkyourwater.hydra.reminders.ReminderScheduler
+import com.aistudio.drinkyourwater.hydra.settings.HomeTourPreference
 import com.aistudio.drinkyourwater.hydra.settings.StrictModePreference
 import com.aistudio.drinkyourwater.hydra.health.WaterHealthConnect
 import com.aistudio.drinkyourwater.hydra.water.CheckIns
@@ -273,6 +274,16 @@ class WaterViewModel(application: Application) : AndroidViewModel(application) {
         _strictMode.value = enabled
     }
 
+    private val _homeTourSeen = MutableStateFlow(HomeTourPreference.isSeen(application))
+
+    /** False until the first-run Home tour has been finished or skipped. */
+    val homeTourSeen: StateFlow<Boolean> = _homeTourSeen
+
+    fun setHomeTourSeen(seen: Boolean) {
+        HomeTourPreference.setSeen(getApplication(), seen)
+        _homeTourSeen.value = seen
+    }
+
     fun completeOnboarding(style: String) {
         viewModelScope.launch {
             repository.completeOnboarding(style)
@@ -281,6 +292,7 @@ class WaterViewModel(application: Application) : AndroidViewModel(application) {
 
     fun wipeAllData() {
         setStrictMode(false)
+        setHomeTourSeen(false)
         Grandfathering.clear(getApplication())
         _grandfathered.value = emptySet()
         viewModelScope.launch {
